@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DESERTER! — GLOIRE</title>
+<style>
+  :root { --night:#1b1240; --line:#120c2e; --cream:#f3e9c8; --gold:#ffd23f; --red:#e84a3a; --cyan:#4ff2e0; --grass:#8fd14f; --dirt:#a9733f; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:linear-gradient(180deg,#120b33,#1b1240 50%,#2a1d5e); color:var(--cream); font-family:"Courier New", ui-monospace, monospace; overflow:hidden; image-rendering:pixelated; }
+  .crt { position:fixed; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 4px); mix-blend-mode:multiply; }
+  .floor { position:fixed; left:0; right:0; bottom:0; height:120px; background:var(--dirt); box-shadow: inset 0 22px 0 0 var(--grass), inset 0 30px 0 0 #5cab2e; }
+  .card { position:relative; margin:10vh auto 0; width:min(820px,92vw); padding:44px 48px 40px; background:#241a52; text-align:center;
+     box-shadow:0 -6px 0 0 var(--line), 0 6px 0 0 var(--line), -6px 0 0 0 var(--line), 6px 0 0 0 var(--line), inset 0 6px 0 0 rgba(255,255,255,.08), inset 0 -6px 0 0 rgba(0,0,0,.25); }
+  .eyebrow { color:var(--cyan); font-size:13px; letter-spacing:.2em; font-weight:700; }
+  h1 { margin:14px 0 0; font-size:clamp(44px,8vw,84px); line-height:1; color:var(--gold); text-shadow:5px 5px 0 var(--red), 10px 10px 0 var(--line); font-weight:900; letter-spacing:-.02em; }
+  .penalty { margin-top:26px; display:inline-block; background:var(--red); color:#fff; padding:10px 22px; font-weight:900; font-size:28px; text-shadow:2px 2px 0 var(--line);
+     box-shadow:0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line); }
+  p { font-size:22px; line-height:1.4; margin:26px auto 0; max-width:54ch; }
+  .url { font-size:14px; color:rgba(243,233,200,.5); margin-top:18px; word-break:break-all; }
+  .quote { margin-top:26px; color:var(--gold); font-size:18px; }
+  .blink { animation:b 1s steps(1) infinite; font-size:12px; letter-spacing:.2em; margin-top:26px; color:#fff; }
+  @keyframes b { 50% { opacity:0; } }
+  .sprite { display:block; margin:26px auto 0; }
+</style>
+</head>
+<body>
+  <div class="crt"></div>
+  <div class="floor"></div>
+  <section class="card">
+    <div class="eyebrow">IMPERIAL DECREE · 脱走兵</div>
+    <h1>DESERTER!</h1>
+    <svg class="sprite" id="nap" width="96" height="144" viewBox="0 0 96 144"></svg>
+    <div class="penalty">-25 GLOIRE</div>
+    <p>This network is blocked during the campaign. Every attempt costs gloire and breaks the current clean hour. Back to the front: a 25-minute battle earns it back twice over.</p>
+    <div class="url" id="u"></div>
+    <div class="quote" id="q"></div>
+    <div class="blink">GAME OVER FOR THIS TAB · PRESS ⌘W</div>
+  </section>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.getElementById('u').textContent = p.get('u') || '';
+    const quotes = [
+      '"Victory belongs to the most persevering." — Napoleon',
+      '"An army marches on its stomach… and its attention."',
+      '"Never interrupt your enemy while he is making a mistake. You are not the enemy."',
+      '"Courage does not always roar. Sometimes it closes the tab."',
+      '"Moscow is far. Every clean hour is a league."',
+    ];
+    document.getElementById('q').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+    // Napoleón pixel (16x24), cara seria.
+    const F = ['......KKKK......','...KKKKKKKKKK...','.KKKKKKKKKKKKKK.','KKKKKBRWKKKKKKKK','.KKKKKKKKKKKKKK.','....HHSSSSHH....','....HSSSSSSH....','....SSKSSKSS....','....SSSSSSSS....','.....SSRRSS.....','......SSSS......','....BBWWWWBB....','...GBBWWWWBBG...','..GGBBWWWWBBGG..','..BBBBWBBWBBBB..','..BBBBWBBWBBBB..','..BBBSSBBBBBBB..','..BBBBBBBBBBBB..','..DBBBBBBBBBBD..','...DDBBBBBBDD...','....WWWWWWWW....','....WWW..WWW....','....KKK..KKK....','...KKKK..KKKK...'];
+    const C = {K:'#16121f',B:'#3b63d9',D:'#1d3a9c',W:'#fdfbf4',R:'#e84a3a',G:'#ffd23f',S:'#f4cba4',H:'#4a2f1b'};
+    const svg = document.getElementById('nap'); let s='';
+    F.forEach((row,y)=>[...row].forEach((c,x)=>{ if(c!=='.') s+=`<rect x="${x*6}" y="${y*6}" width="6" height="6" fill="${C[c]}"/>`; }));
+    svg.innerHTML = s; svg.setAttribute('shape-rendering','crispEdges');
+  </script>
+</body>
+</html>

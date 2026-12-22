@@ -1,0 +1,35 @@
+{
+  "name": "gloire",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GLOIRE — bloqueador de redes sociales con UI de videojuego japonés × Napoleón",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:core": "npm run build -w packages/core",
+    "build:daemon": "npm run build -w packages/daemon",
+    "build:watcher": "npm run build -w packages/watcher",
+    "build:services": "npm run build:core && npm run build:daemon && npm run build:watcher",
+    "build": "npm run build:services && npm run build -w apps/desktop",
+    "dev": "npm run build:services && npm run dev -w apps/desktop",
+    "test": "npm run test -w packages/core",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dist": "npm run build && npm run dist -w apps/desktop"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "trustedDependencies": [
+    "app-builder-bin",
+    "electron",
+    "electron-builder",
+    "electron-winstaller",
+    "esbuild"
+  ],
+  "packageManager": "bun@1.4.5"
+}

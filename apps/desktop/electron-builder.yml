@@ -1,0 +1,26 @@
+appId: com.gloire.app
+productName: Gloire
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: ../../packages/daemon/dist/daemon.cjs
+    to: services/daemon.cjs
+  - from: ../../packages/watcher/dist/watcher.cjs
+    to: services/watcher.cjs
+  - from: ../../packages/watcher/assets/blocked.html
+    to: services/blocked.html
+  - from: ../../scripts/install-daemon.sh
+    to: services/install-daemon.sh
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - dir
+  icon: resources/icon.icns
+  hardenedRuntime: false
+  identity: null
+npmRebuild: false
