@@ -45,10 +45,10 @@ export function Settings() {
   return (
     <div>
       <h2 className="title-h">
-        SETTINGS <span>設定 · v{version}</span>
+        SETTINGS <span>v{version}</span>
       </h2>
       <div className="settings">
-        <Panel title="Block schedule" jp="戦時">
+        <Panel title="Block schedule" sub="BLOCKING HOURS">
           <div className="row">
             <div className="field">
               <label>BLOCK STARTS</label>
@@ -84,7 +84,7 @@ export function Settings() {
         </Panel>
 
         <div className="col">
-          <Panel title="The Guard" jp="近衛">
+          <Panel title="The Guard" sub="BYPASS PROTECTION">
             <div className="toggle">
               <div>
                 <div>Kill other browsers during block hours</div>
@@ -119,7 +119,7 @@ export function Settings() {
             </div>
           </Panel>
 
-          <Panel title="Services" jp="守護">
+          <Panel title="Services" sub="DAEMON & WATCHER">
             <div className="svc">
               <span>Root daemon (hosts + Chrome policy)</span>
               <span className={services.daemonAlive ? 'ok' : 'bad'}>{services.daemonAlive ? 'ALIVE' : services.installed ? 'INSTALLED · NO SIGNAL' : 'NOT INSTALLED'}</span>
@@ -145,7 +145,7 @@ export function Settings() {
             </div>
           </Panel>
 
-          <Panel title="Danger zone" jp="危険" tone="red">
+          <Panel title="Danger zone" tone="red">
             {!confirmReset ? (
               <button className="btn gray" onClick={() => setConfirmReset(true)}>
                 Reset game progress

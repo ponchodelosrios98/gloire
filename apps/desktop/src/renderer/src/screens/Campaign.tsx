@@ -1,6 +1,7 @@
-import { TERRITORIES, territoryCost, battleReward, ordreDuJour, todayStats, BATTLE_TIERS, dayKey, type BattleMinutes } from '@gloire/core';
+import { px } from '../lib/text';
+import { TERRITORIES, territoryCost, battleReward, ordreDuJour, todayStats, BATTLE_TIERS, dayKey, worldOf, WORLDS, cleanHourReward, type BattleMinutes } from '@gloire/core';
 import { useStore } from '../lib/store';
-import { EuropeMap } from '../components/EuropeMap';
+import { CampaignMap } from '../components/CampaignMap';
 import { Panel } from '../components/Panel';
 import { Napoleon, Flag } from '../components/Sprite';
 import { sfx } from '../lib/sfx';
@@ -8,7 +9,7 @@ import { sfx } from '../lib/sfx';
 const TIER_NAMES: Record<BattleMinutes, string> = { 25: 'Skirmish', 50: 'Battle', 90: 'Campaign' };
 
 export function Campaign() {
-  const { state, status, startBattle, conquer } = useStore();
+  const { state, status, startBattle, conquer, marching } = useStore();
   const idx = state.territories.length;
   const next = TERRITORIES[idx];
   const cost = territoryCost(idx);
@@ -18,23 +19,40 @@ export function Campaign() {
   const goals = ordreDuJour(dayKey(new Date()));
   const cleanNow = status?.currentHourClean ?? false;
   const mult = (1 + 0.1 * Math.min(state.streak, 10)).toFixed(1);
+  const world = worldOf(Math.min(idx, TERRITORIES.length - 1));
+  const worldNo = WORLDS.indexOf(world) + 1;
+  const worldSize = world.range[1] - world.range[0] + 1;
+  const worldDone = Math.max(0, Math.min(worldSize, idx - world.range[0]));
+  const inStars = next?.realm === 'stars';
 
   return (
     <div className="campaign">
-      <EuropeMap />
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div className="world-bar">
+          <div className="wn">
+            WORLD {worldNo}-{worldDone + 1} · {px(world.name)}
+          </div>
+          <div className="wp">
+            {Array.from({ length: worldSize }, (_, k) => (
+              <i key={k} className={k < worldDone ? 'on' : k === worldDone ? 'next' : ''} />
+            ))}
+          </div>
+          <div className="wt">
+            EMPIRE {state.territories.length}/{TERRITORIES.length} · TRIBUTE +{cleanHourReward(state.territories.length)}/CLEAN HR
+          </div>
+        </div>
+        <CampaignMap />
+      </div>
       <div className="col">
-        <Panel title="Objective" jp="目標" className="objective">
+        <Panel title="Objective" sub="NEXT TARGET" className="objective">
           {next ? (
             <>
               <div className="hero-slot">
-                <Napoleon mode="idle" size={4} />
+                <Napoleon mode={marching ? 'march' : 'idle'} size={4} space={inStars} />
                 <div>
-                  <div className="name">{next.name.toUpperCase()}</div>
+                  <div className="name">{px(next.name)}</div>
                   <div className="meta">
                     {next.battle} · {next.year}
-                  </div>
-                  <div className="meta" style={{ fontFamily: 'var(--jp)', color: 'var(--cyan)', fontSize: 12, letterSpacing: '.2em', fontWeight: 700 }}>
-                    {next.jp}
                   </div>
                 </div>
               </div>
@@ -50,27 +68,27 @@ export function Campaign() {
               </div>
               <button
                 className="btn green block mt"
-                disabled={state.gloire < cost}
+                disabled={state.gloire < cost || !!marching}
                 onClick={() => {
                   sfx.click();
                   void conquer(next.id);
                 }}
               >
-                <Flag size={2} wave={false} /> CONQUER {next.name}
+                <Flag size={2} wave={false} /> {marching ? 'MARCHING…' : `CONQUER ${px(next.name)}`}
               </button>
             </>
           ) : (
             <div className="hero-slot">
               <Napoleon mode="cheer" size={4} />
               <div>
-                <div className="name">ALL OF EUROPE</div>
-                <div className="meta">24 / 24 territories. Vive l'Empereur.</div>
+                <div className="name">THE WHOLE SKY</div>
+                <div className="meta">32 / 32 territories. Vive l'Empereur des Étoiles.</div>
               </div>
             </div>
           )}
         </Panel>
 
-        <Panel title="Start battle" jp="戦闘開始" tone="red">
+        <Panel title="Start battle" sub="FOCUS SESSION" tone="red">
           <div style={{ color: 'var(--cream)', fontSize: 19 }}>Focus session. Streak multiplier x{mult}</div>
           <div className="tiers">
             {BATTLE_TIERS.map((m) => (
@@ -90,7 +108,7 @@ export function Campaign() {
           </div>
         </Panel>
 
-        <Panel title="Daily orders" jp="本日の命令" className="orders">
+        <Panel title="Daily orders" sub="+80 BONUS" className="orders">
           <ul>
             {goals.map((g) => {
               const p = Math.min(g.target, g.progress(today));
@@ -100,7 +118,6 @@ export function Campaign() {
                   <div className={`box ${done ? 'on' : ''}`}>{done ? '✓' : ''}</div>
                   <div className="t">
                     {g.title}
-                    <small>{g.jp}</small>
                   </div>
                   <div className="p">{done ? 'OK' : `${p}/${g.target}`}</div>
                 </li>
@@ -110,7 +127,7 @@ export function Campaign() {
           <div style={{ marginTop: 10, fontSize: 18, color: today.ordreDone ? 'var(--grass)' : 'var(--muted)' }}>{today.ordreDone ? 'COMPLETE · +80 gloire banked' : 'Clear all three: +80 gloire bonus'}</div>
         </Panel>
 
-        <Panel title="Today" jp="今日">
+        <Panel title="Today">
           <div className="today">
             <div>
               <div className="v">{today.cleanHours}</div>

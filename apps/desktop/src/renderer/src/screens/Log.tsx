@@ -51,7 +51,7 @@ export function Log() {
   return (
     <div className="log">
       <h2 className="title-h">
-        CAMPAIGN LOG <span>戦記</span>
+        CAMPAIGN LOG <span>EVERY HOUR, EVERY ATTEMPT</span>
       </h2>
       {days.length === 0 && <div className="empty">No history yet. Start your first battle.</div>}
       {days.map(([k, evs]) => {

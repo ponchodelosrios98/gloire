@@ -12,11 +12,11 @@ import { Settings } from './screens/Settings';
 import { Title } from './screens/Title';
 import { sfx } from './lib/sfx';
 
-const NAV: Array<{ v: View; jp: string; l: string }> = [
-  { v: 'campagne', jp: '陣', l: 'CAMPAIGN' },
-  { v: 'marechaux', jp: '帥', l: 'MARSHALS' },
-  { v: 'journal', jp: '記', l: 'LOG' },
-  { v: 'reglages', jp: '設', l: 'SETTINGS' },
+const NAV: Array<{ v: View; l: string }> = [
+  { v: 'campagne', l: 'CAMPAIGN' },
+  { v: 'marechaux', l: 'MARSHALS' },
+  { v: 'journal', l: 'LOG' },
+  { v: 'reglages', l: 'SETTINGS' },
 ];
 
 export function App() {
@@ -47,9 +47,7 @@ export function App() {
                     sfx.click();
                     setView(n.v);
                   }}
-                >
-                  <span className="jp">{n.jp}</span>
-                  {n.l}
+                >                  {n.l}
                 </button>
               ))}
             </nav>

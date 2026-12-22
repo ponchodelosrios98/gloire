@@ -1,3 +1,4 @@
+import { px } from '../lib/text';
 import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MARSHALS, TERRITORIES } from '@gloire/core';
@@ -41,7 +42,7 @@ export function Overlays() {
           <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismissReward}>
             <Confetti />
             <motion.div className="px card" initial={{ scale: 0.6, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-              <div className="eyebrow">STAGE CLEAR · 勝利</div>
+              <div className="eyebrow">STAGE CLEAR</div>
               <h1>VICTORY!</h1>
               <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
                 <Napoleon mode="cheer" size={6} />
@@ -54,9 +55,9 @@ export function Overlays() {
                 <motion.div className="unlock" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
                   <MarshalPortrait hue={marshal.hue} size={8} />
                   <div>
-                    <div className="eyebrow">NEW MARSHAL RECRUITED · 新元帥</div>
+                    <div className="eyebrow">NEW MARSHAL RECRUITED</div>
                     <div className="nm" style={{ marginTop: 8 }}>
-                      {marshal.name.toUpperCase()}
+                      {px(marshal.name)}
                     </div>
                     <div className="ep">{marshal.epithet}</div>
                     <div className="q">"{marshal.quote}"</div>
@@ -71,16 +72,15 @@ export function Overlays() {
           <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismissConquest}>
             <Confetti n={40} />
             <motion.div className="px blue card" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-              <div className="eyebrow">TERRITORY CAPTURED · 征服 · {territory.year}</div>
-              <h1 className="blue">{territory.name.toUpperCase()}</h1>
-              <div style={{ fontFamily: 'var(--jp)', color: 'var(--pink)', letterSpacing: '.4em', marginTop: 10, fontWeight: 700 }}>{territory.jp}</div>
+              <div className="eyebrow">{territory.realm === 'stars' ? 'WORLD CONQUERED' : 'TERRITORY CAPTURED'} · {territory.year}</div>
+              <h1 className="blue">{px(territory.name)}</h1>
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 20, marginTop: 20 }}>
-                <Napoleon mode="cheer" size={6} />
+                <Napoleon mode="cheer" size={6} space={territory.realm === 'stars'} />
                 <motion.div initial={{ y: -120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 300, damping: 14 }}>
                   <Flag size={7} />
                 </motion.div>
               </div>
-              <p>{territory.battle}. The imperial eagle now flies over {territory.name}.</p>
+              <p>{territory.battle}. The imperial eagle now flies over {territory.name}.{territory.realm === 'stars' ? ' Even the stars salute.' : ''}</p>
               <div className="hint blink">CLICK TO CONTINUE</div>
             </motion.div>
           </motion.div>

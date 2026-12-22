@@ -30,7 +30,7 @@ export function Title() {
         <div className="hero">
           <motion.h1 className="logo" initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
             GLOIRE
-            <span className="jp">グロワール</span>
+            <span className="jp">EST. 1769</span>
             <small>THE ARCADE CAMPAIGN AGAINST DISTRACTION</small>
           </motion.h1>
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4, type: 'spring' }} style={{ marginTop: 36, display: 'flex', alignItems: 'flex-end', gap: 30 }}>

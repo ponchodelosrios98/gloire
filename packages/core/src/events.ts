@@ -7,6 +7,7 @@ import {
   dayQualifies,
   battleReward,
   territoryCost,
+  cleanHourReward,
   marshalDrops,
   pickMarshal,
   MAX_ARMISTICES,
@@ -175,7 +176,7 @@ export function applyEvent(prev: GameState, ev: GameEvent): GameState {
   switch (ev.type) {
     case 'clean_hour':
       d.cleanHours += 1;
-      addGloire(s, GLOIRE.CLEAN_HOUR, key);
+      addGloire(s, cleanHourReward(s.territories.length), key);
       break;
     case 'attempt':
       d.attempts += 1;
@@ -255,7 +256,7 @@ export function nextTerritory(s: GameState) {
 
 export function conquerTerritory(s: GameState, territoryId: string, now: Date): GameState {
   const next = nextTerritory(s);
-  if (!next) throw new Error('You already rule all of Europe');
+  if (!next) throw new Error('You already rule everything under the stars');
   if (next.territory.id !== territoryId) throw new Error(`You must take ${next.territory.name} first`);
   if (s.gloire < next.cost) throw new Error(`You need ${next.cost} gloire`);
   return applyEvent(s, {

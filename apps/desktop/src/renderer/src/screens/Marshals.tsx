@@ -8,7 +8,7 @@ export function Marshals() {
   return (
     <div>
       <h2 className="title-h">
-        THE MARSHALS <span>元帥 · {owned.size} / {MARSHALS.length} RECRUITED</span>
+        THE MARSHALS <span>{owned.size} / {MARSHALS.length} RECRUITED</span>
       </h2>
       <div className="marshals">
         {MARSHALS.map((m, i) => (

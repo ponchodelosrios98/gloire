@@ -20,25 +20,32 @@ export function battleReward(minutes: BattleMinutes, streak: number): number {
   return Math.round(BATTLE_BASE[minutes] * streakMultiplier(streak));
 }
 
+/** Europa: curva exponencial. Estrellas (índice ≥ 24): lineal y cara. */
 export function territoryCost(index: number): number {
-  return Math.round(100 * Math.pow(1.25, index));
+  if (index < 24) return Math.round(100 * Math.pow(1.25, index));
+  return 20_000 + 4_000 * (index - 24);
+}
+
+/** Cada territorio conquistado paga tributo en cada hora limpia. */
+export const TRIBUTE_PER_TERRITORY = 1;
+export function cleanHourReward(territories: number): number {
+  return GLOIRE.CLEAN_HOUR + TRIBUTE_PER_TERRITORY * territories;
 }
 
 export interface Rank {
   id: string;
   name: string;
-  jp: string;
   threshold: number;
 }
 
 export const RANKS: readonly Rank[] = [
-  { id: 'caporal', name: 'Caporal', jp: '伍長', threshold: 0 },
-  { id: 'lieutenant', name: 'Lieutenant', jp: '中尉', threshold: 200 },
-  { id: 'capitaine', name: 'Capitaine', jp: '大尉', threshold: 600 },
-  { id: 'colonel', name: 'Colonel', jp: '大佐', threshold: 1500 },
-  { id: 'general', name: 'Général', jp: '将軍', threshold: 3500 },
-  { id: 'marechal', name: 'Maréchal', jp: '元帥', threshold: 7000 },
-  { id: 'empereur', name: 'Empereur', jp: '皇帝', threshold: 12000 },
+  { id: 'caporal', name: 'Caporal', threshold: 0 },
+  { id: 'lieutenant', name: 'Lieutenant', threshold: 200 },
+  { id: 'capitaine', name: 'Capitaine', threshold: 600 },
+  { id: 'colonel', name: 'Colonel', threshold: 1500 },
+  { id: 'general', name: 'Général', threshold: 3500 },
+  { id: 'marechal', name: 'Maréchal', threshold: 7000 },
+  { id: 'empereur', name: 'Empereur', threshold: 12000 },
 ];
 
 export function rankFor(totalEarned: number): Rank {

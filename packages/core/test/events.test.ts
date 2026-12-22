@@ -103,6 +103,18 @@ describe('batallas y territorios', () => {
     expect(nextTerritory(s)!.territory.id).toBe(TERRITORIES[1]!.id);
     expect(nextTerritory(s)!.cost).toBe(territoryCost(1));
   });
+  it('los territorios pagan tributo por hora limpia', () => {
+    let s = { ...initialState(), territories: ['corse', 'provence', 'ile-de-france'] };
+    s = applyEvent(s, ev('clean_hour', '2026-12-21', 9));
+    expect(s.gloire).toBe(13);
+  });
+  it('hay 32 territorios en dos reinos y el costo estelar es lineal', () => {
+    expect(TERRITORIES.length).toBe(32);
+    expect(TERRITORIES.filter((t) => t.realm === 'stars').length).toBe(8);
+    expect(territoryCost(23)).toBeGreaterThan(territoryCost(22));
+    expect(territoryCost(24)).toBe(20000);
+    expect(territoryCost(25)).toBe(24000);
+  });
   it('rangos', () => {
     expect(rankFor(0).id).toBe('caporal');
     expect(rankFor(650).id).toBe('capitaine');

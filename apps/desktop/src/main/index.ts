@@ -76,7 +76,8 @@ function notifyNewEvents(before: GameEvent[], after: GameEvent[]) {
 
 function poll() {
   const before = game.getState().log;
-  const changed = game.syncExternalEvents() || game.runStreakCheck();
+  const synced = game.syncExternalEvents();
+  const changed = game.runStreakCheck() || synced;
   if (changed) notifyNewEvents(before, game.getState().log);
   broadcast();
 }
@@ -92,8 +93,9 @@ app.whenReady().then(() => {
       { label: 'Quit', role: 'quit' },
     ]),
   );
-  game.runStreakCheck();
+  // Primero aplicamos lo que pasó con la app cerrada (horas limpias del daemon), luego evaluamos el streak.
   game.syncExternalEvents();
+  game.runStreakCheck();
   updateTray();
   setInterval(poll, 5_000);
   devHarness();

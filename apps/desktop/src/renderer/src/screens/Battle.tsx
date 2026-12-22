@@ -43,7 +43,7 @@ export function Battle() {
           {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
         </div>
         <div className="sub">
-          {battle.minutes} MIN BATTLE · 戦闘中 · {Math.round(pct * 100)}%
+          {battle.minutes} MIN BATTLE · IN PROGRESS · {Math.round(pct * 100)}%
         </div>
         <div className="quote">"{quote}"</div>
         <div className="track">

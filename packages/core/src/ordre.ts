@@ -4,20 +4,19 @@ import type { DayStats } from './points.js';
 export interface OrdreGoal {
   id: string;
   title: string;
-  jp: string;
   target: number;
   progress: (d: DayStats) => number;
 }
 
 const POOL: OrdreGoal[] = [
-  { id: 'battles2', title: 'Win 2 battles', jp: '二つの戦い', target: 2, progress: (d) => d.battles },
-  { id: 'battles3', title: 'Win 3 battles', jp: '三つの戦い', target: 3, progress: (d) => d.battles },
-  { id: 'clean4', title: '4 clean hours', jp: '清き四時間', target: 4, progress: (d) => d.cleanHours },
-  { id: 'clean6', title: '6 clean hours', jp: '清き六時間', target: 6, progress: (d) => d.cleanHours },
-  { id: 'minutes90', title: '90 minutes of focus', jp: '九十分の集中', target: 90, progress: (d) => d.battleMinutes },
-  { id: 'minutes150', title: '150 minutes of focus', jp: '百五十分の集中', target: 150, progress: (d) => d.battleMinutes },
-  { id: 'zeroattempts', title: '3 clean hours, zero attempts', jp: '無欲の三時間', target: 3, progress: (d) => (d.attempts === 0 ? d.cleanHours : 0) },
-  { id: 'long1', title: 'One 90-minute battle', jp: '長き戦い', target: 1, progress: (d) => (d.battleMinutes >= 90 ? 1 : 0) },
+  { id: 'battles2', title: 'Win 2 battles', target: 2, progress: (d) => d.battles },
+  { id: 'battles3', title: 'Win 3 battles', target: 3, progress: (d) => d.battles },
+  { id: 'clean4', title: '4 clean hours', target: 4, progress: (d) => d.cleanHours },
+  { id: 'clean6', title: '6 clean hours', target: 6, progress: (d) => d.cleanHours },
+  { id: 'minutes90', title: '90 minutes of focus', target: 90, progress: (d) => d.battleMinutes },
+  { id: 'minutes150', title: '150 minutes of focus', target: 150, progress: (d) => d.battleMinutes },
+  { id: 'zeroattempts', title: '3 clean hours, zero attempts', target: 3, progress: (d) => (d.attempts === 0 ? d.cleanHours : 0) },
+  { id: 'long1', title: 'One 90-minute battle', target: 1, progress: (d) => (d.battleMinutes >= 90 ? 1 : 0) },
 ];
 
 function hashKey(key: string): number {

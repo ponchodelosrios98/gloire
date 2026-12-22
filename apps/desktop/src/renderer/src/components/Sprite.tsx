@@ -68,6 +68,44 @@ export const NAPOLEON = {
   ]),
 };
 
+/** Casco espacial: cúpula de cristal en vez de bicornio. */
+const SPACE_HELMET = ['.....CCCCCC.....', '....CWWWWWWC....', '...CWWWWWWWWC...', '...CW........C..', '...C..........C.'];
+const SPACE_BODY = NAP_BODY.map((r, i) => (i < 5 ? r.replace(/H/g, 'W') : r));
+export const NAPOLEON_SPACE = {
+  idle: check([
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_TOGETHER],
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_TOGETHER],
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_TOGETHER],
+    [...SPACE_HELMET, ...BLINK_BODY.map((r, i) => (i < 5 ? r.replace(/H/g, 'W') : r)), ...LEGS_TOGETHER],
+  ]),
+  march: check([
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_APART],
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_TOGETHER],
+  ]),
+  cheer: check([
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_APART],
+    [...SPACE_HELMET, ...SPACE_BODY, ...LEGS_TOGETHER],
+  ]),
+};
+
+/** Soldado de guarnición 8x12 (shako + casaca). */
+export const SOLDIER: Frame[] = check([
+  ['..KKKK..', '..KRKK..', '..SSSS..', '..SKSK..', '..BWWB..', '.BBWWBB.', '.GBWWBG.', '..BBBB..', '..WWWW..', '..W..W..', '..K..K..', '.KK..KK.'],
+  ['..KKKK..', '..KRKK..', '..SSSS..', '..SKSK..', '..BWWB..', '.BBWWBB.', '.GBWWBG.', '..BBBB..', '..WWWW..', '..W..W..', '..K..K..', '..KK.KK.'],
+]);
+
+/** Barquito de vela 12x10. */
+export const BOAT: Frame[] = check([
+  ['.....K......', '.....KW.....', '.....KWW....', '.....KWWW...', '.....KWWWW..', '.....K......', '.YYYYYYYYYY.', '..YYYYYYYY..', '...YYYYYY...', '............'],
+  ['.....K......', '.....KW.....', '.....KWW....', '.....KWWW...', '.....KWWWW..', '.....K......', '............', '.YYYYYYYYYY.', '..YYYYYYYY..', '...YYYYYY...'],
+]);
+
+/** Nave espacial 14x8. */
+export const SHIP: Frame[] = check([
+  ['.....WW.......', '....WCCW......', '..WWWCCWWW....', 'WWWWWWWWWWWWW.', '.RRWWWWWWWWWWW', 'WWWWWWWWWWWWW.', '..WWW....WWW..', '.O..........O.'],
+  ['.....WW.......', '....WCCW......', '..WWWCCWWW....', 'WWWWWWWWWWWWW.', '.OOWWWWWWWWWWW', 'WWWWWWWWWWWWW.', '..WWW....WWW..', '..O........O..'],
+]);
+
 export const FLAG: Frame = check([
   ['Y.........', 'YBBBWWWRRR', 'YBBBWWWRRR', 'YBBBWWWRRR', 'YBBBWWWRRR', 'YBBBWWWRRR', 'Y.........', 'Y.........', 'Y.........', 'Y.........'],
 ])[0]!;
@@ -125,8 +163,8 @@ export function useFrames(frames: Frame[], ms: number): Frame {
   return frames[i % frames.length]!;
 }
 
-export function Napoleon({ mode = 'idle', size = 5, flip, style, className }: { mode?: 'idle' | 'march' | 'cheer'; size?: number; flip?: boolean; style?: React.CSSProperties; className?: string }) {
-  const frames = NAPOLEON[mode];
+export function Napoleon({ mode = 'idle', size = 5, flip, style, className, space }: { mode?: 'idle' | 'march' | 'cheer'; size?: number; flip?: boolean; style?: React.CSSProperties; className?: string; space?: boolean }) {
+  const frames = (space ? NAPOLEON_SPACE : NAPOLEON)[mode];
   const frame = useFrames(frames, mode === 'march' ? 160 : mode === 'cheer' ? 260 : 700);
   return <Sprite frame={frame} size={size} flip={flip} style={style} className={className} />;
 }

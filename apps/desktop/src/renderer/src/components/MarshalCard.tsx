@@ -1,3 +1,4 @@
+import { px } from '../lib/text';
 import type { Marshal } from '@gloire/core';
 import { motion } from 'framer-motion';
 
@@ -39,11 +40,11 @@ export function MarshalCard({ m, owned, index }: { m: Marshal; owned: boolean; i
   return (
     <motion.article className={`mcard ${owned ? 'owned' : 'locked'}`} style={{ ['--h' as string]: m.hue }} whileHover={owned ? { y: -4 } : undefined} layout>
       <div className="num">No.{String(index + 1).padStart(2, '0')}</div>
-      <div className="kanji">{m.jp}</div>
+      <div className="kanji">{m.year}</div>
       <div className="portrait">
         <MarshalPortrait hue={m.hue} locked={!owned} />
       </div>
-      <div className="nm">{owned ? m.name.toUpperCase() : '???'}</div>
+      <div className="nm">{owned ? px(m.name) : '???'}</div>
       <div className="ep">{owned ? m.epithet : 'Win battles to recruit'}</div>
       {owned && <div className="q">"{m.quote}"</div>}
     </motion.article>

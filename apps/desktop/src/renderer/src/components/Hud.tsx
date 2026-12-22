@@ -1,3 +1,4 @@
+import { px } from '../lib/text';
 import { rankFor, nextRank } from '@gloire/core';
 import { useStore } from '../lib/store';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -20,7 +21,7 @@ export function Hud() {
     <header className="hud">
       <div className="logo">
         GLOIRE
-        <small>グロワール</small>
+        <small>ARCADE EMPIRE</small>
       </div>
       <div className="score">
         <div>
@@ -38,7 +39,7 @@ export function Hud() {
           <div>
             <div className="k">RANK</div>
             <div className="v" style={{ fontSize: 12 }}>
-              {rank.name.toUpperCase()} <span style={{ color: 'var(--pink)' }}>{rank.jp}</span>
+              {px(rank.name)}
             </div>
             <div className="bar">
               {Array.from({ length: segs }, (_, i) => (
