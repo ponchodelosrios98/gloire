@@ -2,7 +2,11 @@
 
 A macOS desktop app that blocks social media during your campaign hours with the strongest friction a personal Mac allows, and turns the time you don't waste into an 8-bit Napoleonic conquest of Europe. Only **YouTube** and **Spotify** pass.
 
-![Campaign](.context/campaign.png)
+![Campaign map](docs/screenshots/campaign.png)
+
+| Focus battle | Victory |
+| --- | --- |
+| ![Battle](docs/screenshots/battle.png) | ![Victory](docs/screenshots/victory.png) |
 
 ## What gets blocked
 
@@ -24,7 +28,7 @@ Plus: other browsers (Safari, Firefox, Arc, Brave, Edge, Opera, Orion, Vivaldi�
 
 - **Gloire** is the currency. +10 per clean hour inside block hours (no attempts), +50/+120/+250 per 25/50/90-minute focus battle, multiplied by `1 + 0.1 × min(streak, 10)`. Attempts cost -25, bypass or tampering -50.
 - **Streak**: a day counts if you win ≥1 battle or bank ≥4 clean hours, with ≤2 attempts. Every 7 days you earn an **armistice** (streak shield, max 2).
-- **Territories**: 24 regions from Corsica to Moscow in historical order; cost `100 × 1.25^i`. Conquer from the map or the Objective panel.
+- **Territories**: 24 regions from Corsica to Moscow in historical order across five worlds (Italy, The Rhine, Grande Armée, Iberia & North, Russia); cost `100 × 1.25^i`. After Moscow a sixth sci-fi world, **The Stars**, opens with 8 planets from the Moon to Andromeda. Conquer from the map (Napoleon marches there) or the Objective panel. Each owned territory pays +1 gloire of tribute per clean hour.
 - **Marshals**: 20 % drop per battle (pity at 5) to recruit one of Napoleon's 26 marshals.
 - **Daily orders**: three deterministic goals per day, +80 gloire when all three clear.
 
@@ -78,7 +82,7 @@ Your game progress stays in `~/Library/Application Support/Gloire/game.json`.
 - `GLOIRE_DEV_CMDS=/path/cmd.json` → the main process executes `{ "js": "...", "shot": "/out.png" }` so screens can be driven and captured from a terminal.
 
 ```bash
-npm test             # 27 unit tests: blocklist, schedule rule, points, streak reducer
+npm test             # 29 unit tests: blocklist, schedule rule, points, streak reducer
 ```
 
 ## Layout
