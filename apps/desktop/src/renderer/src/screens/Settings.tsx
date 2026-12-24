@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_SCHEDULE, isTighterOrEqual, validateSchedule, type Schedule } from '@gloire/core';
+import { DEFAULT_SCHEDULE, isTighterOrEqual, validateSchedule, BREAK_MINUTES, MAX_BREAKS, type Schedule } from '@gloire/core';
 import { api, type ScheduleInfo } from '../lib/api';
 import { useStore } from '../lib/store';
 import { Panel } from '../components/Panel';
@@ -23,6 +23,12 @@ export function Settings() {
   }, [status?.updatedAt]);
 
   const current = info?.current ?? DEFAULT_SCHEDULE;
+  function setBreak(i: number, value: string) {
+    const slots = Array.from({ length: MAX_BREAKS }, (_, k) => draft.breaks?.[k] ?? '');
+    slots[i] = value;
+    const breaks = slots.filter((b) => b.trim() !== '');
+    setDraft({ ...draft, breaks });
+  }
   const err = validateSchedule(draft);
   const tighter = !err && isTighterOrEqual(draft, current);
   const kill = status?.killBypassBrowsers ?? true;
@@ -69,6 +75,17 @@ export function Settings() {
               ))}
             </div>
           </div>
+          <div className="field">
+            <label>NAPOLEON'S FURLOUGHS · {BREAK_MINUTES} MIN EACH</label>
+            <div className="row">
+              {Array.from({ length: MAX_BREAKS }, (_, i) => (
+                <input key={i} type="time" value={draft.breaks?.[i] ?? ''} onChange={(e) => setBreak(i, e.target.value)} />
+              ))}
+            </div>
+            <div style={{ fontSize: 17, color: 'var(--muted)', marginTop: 6 }}>
+              Two short windows a day when the block lifts so you can publish on social. Leave blank for none. Adding or moving a furlough loosens the day, so it only takes effect at the next midnight.
+            </div>
+          </div>
           <div className={`notice ${tighter ? '' : 'warn'}`}>{err ? err : tighter ? 'Equal or stricter than the current schedule: applies instantly.' : 'Looser than the current schedule. By design it only applies at the next midnight. No escape today.'}</div>
           {info?.pending && (
             <div className="notice">
@@ -80,6 +97,7 @@ export function Settings() {
           </button>
           <div style={{ marginTop: 12, fontSize: 19, color: 'var(--muted)' }}>
             Active now: {current.start}–{current.end} · {current.days.length === 7 ? 'every day' : current.days.map((d) => DAYS[d]).join(' ')}
+            {current.breaks && current.breaks.length > 0 && ` · furloughs ${current.breaks.join(', ')}`}
           </div>
         </Panel>
 

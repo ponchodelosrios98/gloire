@@ -42,8 +42,10 @@ export const CHROME_SYSTEM_PLIST = '/Library/Preferences/com.google.Chrome.plist
 export interface DaemonStatus {
   updatedAt: string;
   blocked: boolean;
-  schedule: { start: string; end: string; days: number[] };
-  pendingSchedule?: { start: string; end: string; days: number[]; effectiveFrom: string };
+  /** El bloqueo está levantado ahora por un descanso de Napoleón (no por estar fuera de horario). */
+  onBreak: boolean;
+  schedule: { start: string; end: string; days: number[]; breaks?: string[] };
+  pendingSchedule?: { start: string; end: string; days: number[]; breaks?: string[]; effectiveFrom: string };
   minutesUntilChange: number;
   hostsOk: boolean;
   chromePolicyOk: boolean;

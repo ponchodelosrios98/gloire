@@ -13,6 +13,7 @@ import {
   emptyChromePolicy,
   toPlistXml,
   isBlockedAt,
+  isOnBreak,
   acceptScheduleChange,
   resolveSchedule,
   minutesUntilChange,
@@ -338,6 +339,7 @@ function tick() {
     const accepted = syncSchedule(now);
     const settings = syncSettings(now);
     const blocked = isBlockedAt(accepted.current, now);
+    const onBreak = !blocked && isOnBreak(accepted.current, now);
 
     const hostsOk = enforceHosts(blocked);
     const policyOk = enforceChromePolicy(blocked);
@@ -350,6 +352,7 @@ function tick() {
     writeStatus({
       updatedAt: now.toISOString(),
       blocked,
+      onBreak,
       schedule: accepted.current,
       pendingSchedule: accepted.pending ? { ...accepted.pending.schedule, effectiveFrom: accepted.pending.effectiveFrom } : undefined,
       minutesUntilChange: minutesUntilChange(accepted.current, now),

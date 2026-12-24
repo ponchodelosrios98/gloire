@@ -94,6 +94,7 @@ svg { shape-rendering: crispEdges; }
 .hud .flame { display: flex; align-items: center; gap: 10px; }
 .hud .badge { padding: 10px 14px; background: var(--red); color: var(--white); text-shadow: 2px 2px 0 var(--line); box-shadow: 0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line); }
 .hud .badge.off { background: var(--grass-2); }
+.hud .badge.furlough { background: var(--gold-2); color: var(--line); text-shadow: 2px 2px 0 var(--gold); }
 .hud .badge.none { background: var(--night-3); }
 .hud .badge small { display: block; font-size: 8px; margin-top: 6px; color: rgba(255,255,255,.85); text-shadow: none; }
 .blink { animation: blink 1s steps(1) infinite; }

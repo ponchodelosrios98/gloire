@@ -13,6 +13,7 @@ export function Hud() {
   const segs = 10;
   const filled = next ? Math.round(((state.totalEarned - rank.threshold) / (next.threshold - rank.threshold)) * segs) : segs;
   const blocked = status?.blocked ?? false;
+  const onBreak = status?.onBreak ?? false;
   const mins = status?.minutesUntilChange ?? 0;
   const until = Number.isFinite(mins) ? `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}` : '--';
   const alive = services.daemonAlive;
@@ -60,9 +61,9 @@ export function Hud() {
         </div>
       </div>
       <div />
-      <div className={`badge ${!alive ? 'none' : blocked ? '' : 'off'}`} title={status ? `Updated ${new Date(status.updatedAt).toLocaleTimeString()}` : 'Guard not installed'}>
-        {!alive ? 'NO GUARD' : blocked ? <span className="blink">● BLOCK ON</span> : 'REST'}
-        <small>{!alive ? 'install in settings' : blocked ? `${until} left` : `resumes in ${until}`}</small>
+      <div className={`badge ${!alive ? 'none' : blocked ? '' : onBreak ? 'furlough' : 'off'}`} title={status ? `Updated ${new Date(status.updatedAt).toLocaleTimeString()}` : 'Guard not installed'}>
+        {!alive ? 'NO GUARD' : blocked ? <span className="blink">● BLOCK ON</span> : onBreak ? <span className="blink">✎ FURLOUGH</span> : 'REST'}
+        <small>{!alive ? 'install in settings' : blocked ? `${until} left` : onBreak ? `post now · ${until} left` : `resumes in ${until}`}</small>
       </div>
     </header>
   );

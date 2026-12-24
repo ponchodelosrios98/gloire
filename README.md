@@ -22,7 +22,9 @@ Instagram, Facebook, TikTok, X/Twitter, Threads, Snapchat, Reddit, Pinterest (pl
 
 Plus: other browsers (Safari, Firefox, Arc, Brave, Edge, Opera, Orion, Vivaldi…) are killed on launch during block hours (-50 gloire). The daemon runs with `KeepAlive`, re-applies everything every 5 s, and reloads the watcher if it is unloaded.
 
-**There is no off switch in the app.** Loosening the schedule (later start, earlier end, fewer days) only takes effect at the next midnight. Tightening applies instantly. The same rule applies to turning off the browser killer.
+**Napoleon's furloughs.** Two 15-minute windows a day (default **12:00** and **17:00**) when the block lifts across all three layers so you can post your content on social media. During a furlough the HUD shows **FURLOUGH** and the countdown to when the block resumes. Edit or clear the two times in Settings → Block schedule. Because a furlough grants free time, adding or moving one is a loosening and only takes effect at the next midnight; removing one tightens and applies instantly.
+
+**There is no off switch in the app.** Loosening the schedule (later start, earlier end, fewer days, adding/moving furloughs) only takes effect at the next midnight. Tightening applies instantly. The same rule applies to turning off the browser killer.
 
 ## The game
 
