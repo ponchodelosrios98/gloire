@@ -2,18 +2,25 @@
  * GLOIRE watcher — LaunchAgent de usuario. Cada 2 s lee las pestañas de Chrome
  * vía JXA; si alguna apunta a una red bloqueada, la redirige a la página
  * "Déserteur" y registra el intento (−gloire). Solo actúa en horario de bloqueo.
+ *
+ * La página de bloqueo se genera en la carpeta del usuario a partir de la plantilla instalada,
+ * con el plan anual (calendario + objetivos) incrustado como JSON: así Chrome la abre como file://
+ * sin pedir nada a la red y el desertor ve exactamente por qué debía estar enfocado.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { matchUrl, SYSTEM_FILES, userFiles, type DaemonStatus } from '@gloire/core';
+import { matchUrl, SYSTEM_FILES, userFiles, validatePlan, normalizePlan, normalizeGameState, buildBlockedView, dayKey, type DaemonStatus, type GameState } from '@gloire/core';
 
 const HOME = process.env.GLOIRE_HOME ?? process.env.HOME ?? '';
 const TICK_MS = 2_000;
 const uf = userFiles(HOME);
-const BLOCKED_PAGE = `file://${path.dirname(SYSTEM_FILES.watcherBin)}/blocked.html`;
+const TEMPLATE = `${path.dirname(SYSTEM_FILES.watcherBin)}/blocked.html`;
+const RENDERED = `${uf.dir}/blocked.html`;
+const DATA_TAG = /<script id="gloire-data" type="application\/json">[\s\S]*?<\/script>/;
 
 const recent = new Map<number, number>(); // tabId -> último intento registrado
+let renderedKey = '';
 
 function log(msg: string) {
   const line = `[${new Date().toISOString()}] ${msg}\n`;
@@ -108,6 +115,54 @@ function heartbeat() {
   }
 }
 
+const mtime = (f: string) => {
+  try {
+    return String(fs.statSync(f).mtimeMs);
+  } catch {
+    return '0';
+  }
+};
+
+/**
+ * Returns the URL of the blocked page, re-rendering it from the template when the plan, the game or
+ * the day changed. Falls back to the bare installed template if anything goes wrong.
+ */
+function blockedPageUrl(): string {
+  const now = new Date();
+  try {
+    const key = [mtime(uf.plan), mtime(uf.game), mtime(TEMPLATE), dayKey(now)].join('|');
+    if (key !== renderedKey || !fs.existsSync(RENDERED)) {
+      const tpl = fs.readFileSync(TEMPLATE, 'utf8');
+      let view: unknown = null;
+      try {
+        const raw = JSON.parse(fs.readFileSync(uf.plan, 'utf8')) as unknown;
+        if (validatePlan(raw)) {
+          let game: GameState | null = null;
+          try {
+            game = normalizeGameState(JSON.parse(fs.readFileSync(uf.game, 'utf8')) as GameState);
+          } catch {
+            /* no game yet */
+          }
+          view = buildBlockedView(normalizePlan(raw), game, now);
+        }
+      } catch {
+        /* no plan yet: the page shows the plain decree */
+      }
+      const json = JSON.stringify(view).replace(/</g, '\\u003c');
+      const html = tpl.replace(DATA_TAG, `<script id="gloire-data" type="application/json">${json}</script>`);
+      fs.mkdirSync(uf.dir, { recursive: true });
+      fs.writeFileSync(`${RENDERED}.tmp`, html);
+      fs.renameSync(`${RENDERED}.tmp`, RENDERED);
+      renderedKey = key;
+      log(`página de bloqueo generada (${view ? 'con plan' : 'sin plan'})`);
+    }
+    return `file://${encodeURI(RENDERED)}`;
+  } catch (e) {
+    log(`no pude generar la página de bloqueo: ${String(e).slice(0, 200)}`);
+    return `file://${encodeURI(TEMPLATE)}`;
+  }
+}
+
 function tick() {
   heartbeat();
   const status = readStatus();
@@ -129,7 +184,7 @@ function tick() {
   }
   if (toRedirect.length > 0) {
     const first = tabs.find((t) => t.id === toRedirect[0]);
-    const target = `${BLOCKED_PAGE}?u=${encodeURIComponent(first?.url ?? '')}&t=${now}`;
+    const target = `${blockedPageUrl()}?u=${encodeURIComponent(first?.url ?? '')}&t=${now}`;
     redirectTabs(toRedirect, target);
   }
   // limpieza de ids viejos

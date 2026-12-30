@@ -12,6 +12,8 @@
       "name": "@gloire/desktop",
       "version": "0.1.0",
       "dependencies": {
+        "@fontsource/caveat": "^6.0.1",
+        "@fontsource/patrick-hand": "^6.0.1",
         "@fontsource/press-start-2p": "^5.3.1",
         "@fontsource/vt323": "^5.3.1",
         "@gloire/core": "*",
@@ -179,6 +181,10 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.2", "", { "os": "win32", "cpu": "ia32" }, "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+
+    "@fontsource/caveat": ["@fontsource/caveat@6.0.1", "", {}, "sha512-0PrZRH4CLrUEo4xCzqQK8xIRxY+zl7ZrJiN4y117TvqEDR2ft2VmHoFgqaw0BoFvw/P8K0MeXi3gCcx9i2ubeA=="],
+
+    "@fontsource/patrick-hand": ["@fontsource/patrick-hand@6.0.1", "", {}, "sha512-fX4Jl/nSFeBYMEGUEw0uHLJVhXHcmM9LQvxda+6fWgYocOfjuoVIgQuHdp0u2ZWwQhB/3wNOiMEcxwZvaSnXoA=="],
 
     "@fontsource/press-start-2p": ["@fontsource/press-start-2p@5.3.1", "", {}, "sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA=="],
 

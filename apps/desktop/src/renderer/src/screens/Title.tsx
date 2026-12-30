@@ -31,7 +31,7 @@ export function Title() {
           <motion.h1 className="logo" initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
             GLOIRE
             <span className="jp">EST. 1769</span>
-            <small>THE ARCADE CAMPAIGN AGAINST DISTRACTION</small>
+            <small>THE 2027 CAMPAIGN PLANNER</small>
           </motion.h1>
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4, type: 'spring' }} style={{ marginTop: 36, display: 'flex', alignItems: 'flex-end', gap: 30 }}>
             <Flag size={6} />
@@ -43,7 +43,7 @@ export function Title() {
         </div>
         <div className="steps">
           <p style={{ fontSize: 22, color: 'var(--cream)', margin: '0 0 10px 58px', lineHeight: 1.15 }}>
-            Social media is blocked during your campaign hours with three layers: a Chrome admin policy, the system hosts file, and a watcher that catches tabs. Only YouTube and Spotify pass. Every clean hour and every focus battle earns gloire. Spend gloire to conquer Europe, from Corsica to Moscow.
+            One wall, one year. Twelve months, thirty-one columns, post-its for every battle. Goals by quarter, battles by month, a mini adventure every eight weeks, habits to drill and a NOT to-do list. Napoleon marches with you along the year, and social media stays blocked during campaign hours. The only score is your focus streak.
           </p>
           <p style={{ fontSize: 22, color: 'var(--gold)', margin: '0 0 14px 58px' }}>There is no off switch. Loosening the schedule waits until midnight. That is how empires are built.</p>
           <div className={`step ${installed ? 'done' : 'active'}`}>
@@ -71,8 +71,8 @@ export function Title() {
           <div className="step">
             <div className="n">3</div>
             <div>
-              <h4>SCHEDULE</h4>
-              <p>Default 08:00–20:00 every day. Change it in Settings; tightening applies instantly, loosening waits for midnight.</p>
+              <h4>YOUR BIG CALENDAR</h4>
+              <p>We seeded an example plan: tear it off or make it yours in THE YEAR and the WAR ROOM. Blocking runs 08:00–20:00 by default; tightening applies instantly, loosening waits for midnight.</p>
             </div>
           </div>
           <div className="row mt" style={{ paddingLeft: 58 }}>
@@ -84,7 +84,7 @@ export function Title() {
               }}
               disabled={!installed}
             >
-              Start campaign
+              Open the war room
             </button>
             {!installed && (
               <button className="btn gray" onClick={finishOnboarding} title="You can install later in Settings">

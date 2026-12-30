@@ -87,10 +87,11 @@ svg { shape-rendering: crispEdges; }
 .hud .k { color: var(--cyan); margin-bottom: 6px; }
 .hud .v { color: var(--white); font-size: 16px; }
 .hud .v.gold { color: var(--gold); }
-.hud .rank { display: flex; align-items: center; gap: 12px; }
-.hud .rank .bar { display: flex; gap: 2px; margin-top: 6px; }
-.hud .rank .bar i { width: 10px; height: 8px; background: var(--night-3); }
-.hud .rank .bar i.on { background: var(--gold); }
+.hud .v .u { font-size: 9px; color: var(--muted); }
+.hud .bar { display: flex; gap: 2px; margin-top: 6px; }
+.hud .bar i { width: 10px; height: 8px; background: var(--night-3); }
+.hud .bar.gold i.on { background: var(--gold); }
+.hud .bar.green i.on { background: var(--grass); }
 .hud .flame { display: flex; align-items: center; gap: 10px; }
 .hud .badge { padding: 10px 14px; background: var(--red); color: var(--white); text-shadow: 2px 2px 0 var(--line); box-shadow: 0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line); }
 .hud .badge.off { background: var(--grass-2); }

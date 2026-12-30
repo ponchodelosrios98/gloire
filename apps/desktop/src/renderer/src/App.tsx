@@ -4,28 +4,32 @@ import { useStore, type View } from './lib/store';
 import { Stars } from './components/Stars';
 import { Hud } from './components/Hud';
 import { Overlays } from './components/Overlays';
-import { Campaign } from './screens/Campaign';
-import { Battle } from './screens/Battle';
-import { Marshals } from './screens/Marshals';
 import { Log } from './screens/Log';
 import { Settings } from './screens/Settings';
 import { Title } from './screens/Title';
+import { YearCalendar } from './screens/YearCalendar';
+import { WarRoom } from './screens/WarRoom';
+import { Drills } from './screens/Drills';
 import { sfx } from './lib/sfx';
 
 const NAV: Array<{ v: View; l: string }> = [
-  { v: 'campagne', l: 'CAMPAIGN' },
-  { v: 'marechaux', l: 'MARSHALS' },
+  { v: 'year', l: 'THE YEAR' },
+  { v: 'warroom', l: 'WAR ROOM' },
+  { v: 'drills', l: 'DRILLS' },
   { v: 'journal', l: 'LOG' },
   { v: 'reglages', l: 'SETTINGS' },
 ];
 
+const WALL_VIEWS: View[] = ['year', 'warroom', 'drills'];
+
 export function App() {
-  const { ready, init, view, setView, onboarded, battle } = useStore();
+  const { ready, init, view, setView, onboarded } = useStore();
   useEffect(() => {
     void init();
   }, [init]);
 
   if (!ready) return <div className="empty">LOADING…</div>;
+  const wall = WALL_VIEWS.includes(view);
   return (
     <>
       <div className="drag" />
@@ -33,29 +37,28 @@ export function App() {
         <Title />
       ) : (
         <>
-          <Stars />
-          <div className="app">
+          {!wall && <Stars />}
+          <div className={`app ${wall ? 'wall' : 'arcade'}`}>
             <Hud />
             <nav className="tabs">
               {NAV.map((n) => (
                 <button
                   key={n.v}
-                  className={`tab ${view === n.v || (n.v === 'campagne' && view === 'bataille') ? 'active' : ''}`}
-                  disabled={!!battle && n.v !== 'campagne'}
+                  className={`tab ${view === n.v ? 'active' : ''}`}
                   onClick={() => {
-                    if (battle) return;
                     sfx.click();
                     setView(n.v);
                   }}
-                >                  {n.l}
+                >
+                  {n.l}
                 </button>
               ))}
             </nav>
             <AnimatePresence mode="wait">
-              <motion.div key={view} className="screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-                {view === 'campagne' && <Campaign />}
-                {view === 'bataille' && <Battle />}
-                {view === 'marechaux' && <Marshals />}
+              <motion.div key={view} className={`screen ${view}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+                {view === 'year' && <YearCalendar />}
+                {view === 'warroom' && <WarRoom />}
+                {view === 'drills' && <Drills />}
                 {view === 'journal' && <Log />}
                 {view === 'reglages' && <Settings />}
               </motion.div>
@@ -64,7 +67,8 @@ export function App() {
         </>
       )}
       <Overlays />
-      <div className="crt" />
+      <div id="drag-layer" />
+      {!wall && <div className="crt" />}
     </>
   );
 }

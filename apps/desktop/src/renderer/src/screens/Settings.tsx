@@ -8,12 +8,17 @@ import { sfx, setSound, soundEnabled } from '../lib/sfx';
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export function Settings() {
-  const { status, services, toast, refresh, version } = useStore();
+  const { status, services, toast, refresh, version, plan, dispatchPlan } = useStore();
   const [info, setInfo] = useState<ScheduleInfo | null>(null);
   const [draft, setDraft] = useState<Schedule>(DEFAULT_SCHEDULE);
   const [sound, setSoundState] = useState(soundEnabled());
   const [installing, setInstalling] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmPlan, setConfirmPlan] = useState<'seed' | 'blank' | null>(null);
+  const [yearDraft, setYearDraft] = useState<number | null>(null);
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: 6 }, (_, i) => thisYear - 1 + i);
+  if (!years.includes(plan.year)) years.unshift(plan.year);
 
   useEffect(() => {
     void api.getSchedule().then((i) => {
@@ -102,11 +107,81 @@ export function Settings() {
         </Panel>
 
         <div className="col">
+          <Panel title="Planner" sub={`THE PLANNING WALL · ${plan.year}`}>
+            <div className="field">
+              <label>PLAN YEAR</label>
+              <div className="row">
+                <select value={yearDraft ?? plan.year} onChange={(e) => setYearDraft(Number(e.target.value))}>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                {yearDraft !== null && yearDraft !== plan.year && (
+                  <>
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        void dispatchPlan({ type: 'plan.setYear', year: yearDraft });
+                        setYearDraft(null);
+                        toast(`Planning wall moved to ${yearDraft}.`);
+                      }}
+                    >
+                      Move to {yearDraft}
+                    </button>
+                    <button className="btn gray" onClick={() => setYearDraft(null)}>
+                      Cancel
+                    </button>
+                  </>
+                )}
+              </div>
+              <div style={{ fontSize: 17, color: 'var(--muted)', marginTop: 6 }}>Dated post-its, pinned battles and adventure dates move to the same day of the new year.</div>
+            </div>
+            <div className="planner-row">
+              <button className="btn blue" onClick={() => void api.exportPlan().then((r) => toast(r.message, !r.ok))}>
+                Export JSON
+              </button>
+              <button className="btn blue" onClick={() => void api.importPlan().then((r) => toast(r.message, !r.ok))}>
+                Import JSON
+              </button>
+            </div>
+            <div className="planner-row">
+              {confirmPlan === null ? (
+                <>
+                  <button className="btn gray" onClick={() => setConfirmPlan('seed')}>
+                    Reload example plan
+                  </button>
+                  <button className="btn gray" onClick={() => setConfirmPlan('blank')}>
+                    Reset to blank
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span>{confirmPlan === 'seed' ? 'Replace the whole wall with the example plan?' : 'Tear everything off the wall?'} Gloire already earned stays earned.</span>
+                  <button
+                    className="btn red"
+                    onClick={() => {
+                      void dispatchPlan({ type: 'plan.reset', mode: confirmPlan });
+                      setConfirmPlan(null);
+                      toast(confirmPlan === 'seed' ? 'Example plan loaded.' : 'The wall is blank.');
+                    }}
+                  >
+                    Yes
+                  </button>
+                  <button className="btn gray" onClick={() => setConfirmPlan(null)}>
+                    No
+                  </button>
+                </>
+              )}
+            </div>
+          </Panel>
+
           <Panel title="The Guard" sub="BYPASS PROTECTION">
             <div className="toggle">
               <div>
                 <div>Kill other browsers during block hours</div>
-                <div className="d">Safari, Firefox, Arc, Brave, Edge… get closed on launch (-50 gloire). Turning this off applies at midnight.</div>
+                <div className="d">Safari, Firefox, Arc, Brave, Edge… get closed on launch. Turning this off applies at midnight.</div>
               </div>
               <button
                 className={`switch ${kill ? 'on' : ''}`}
@@ -166,17 +241,17 @@ export function Settings() {
           <Panel title="Danger zone" tone="red">
             {!confirmReset ? (
               <button className="btn gray" onClick={() => setConfirmReset(true)}>
-                Reset game progress
+                Reset focus history
               </button>
             ) : (
               <div className="row">
-                <span>Sure? You lose gloire, territories and marshals.</span>
+                <span>Sure? You lose your focus streak and the log. The wall stays.</span>
                 <button
                   className="btn red"
                   onClick={() => {
                     void api.resetGame();
                     setConfirmReset(false);
-                    toast('Empire reset.');
+                    toast('Focus history reset.');
                   }}
                 >
                   Yes, reset

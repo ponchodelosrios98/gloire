@@ -1,10 +1,8 @@
 import { px } from '../lib/text';
 import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MARSHALS, TERRITORIES } from '@gloire/core';
 import { useStore } from '../lib/store';
 import { sfx } from '../lib/sfx';
-import { MarshalPortrait } from './MarshalCard';
 import { Napoleon, Flag } from './Sprite';
 
 const COLORS = ['#ffd23f', '#e84a3a', '#3b63d9', '#8fd14f', '#ff6fae', '#4ff2e0', '#fdfbf4'];
@@ -21,19 +19,12 @@ function Confetti({ n = 70 }: { n?: number }) {
 }
 
 export function Overlays() {
-  const { reward, dismissReward, conquest, dismissConquest, toasts } = useStore();
-  const marshal = reward?.marshalId ? MARSHALS.find((m) => m.id === reward.marshalId) : null;
-  const territory = conquest ? TERRITORIES.find((t) => t.id === conquest) : null;
+  const { reward, dismissReward, toasts, plan } = useStore();
+  const done = plan.goals.filter((g) => g.done).length;
 
   useEffect(() => {
-    if (reward) {
-      sfx.reward();
-      if (reward.marshalId) setTimeout(() => sfx.marshal(), 700);
-    }
+    if (reward) sfx.conquest();
   }, [reward]);
-  useEffect(() => {
-    if (conquest) sfx.conquest();
-  }, [conquest]);
 
   return (
     <>
@@ -41,46 +32,16 @@ export function Overlays() {
         {reward && (
           <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismissReward}>
             <Confetti />
-            <motion.div className="px card" initial={{ scale: 0.6, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-              <div className="eyebrow">STAGE CLEAR</div>
-              <h1>VICTORY!</h1>
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
-                <Napoleon mode="cheer" size={6} />
-              </div>
-              <motion.div className="gain" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400 }}>
-                +{reward.reward} GLOIRE
-              </motion.div>
-              <p>{reward.minutes} minutes of pure focus. The Grande Armée marches one league closer to Moscow.</p>
-              {marshal && (
-                <motion.div className="unlock" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
-                  <MarshalPortrait hue={marshal.hue} size={8} />
-                  <div>
-                    <div className="eyebrow">NEW MARSHAL RECRUITED</div>
-                    <div className="nm" style={{ marginTop: 8 }}>
-                      {px(marshal.name)}
-                    </div>
-                    <div className="ep">{marshal.epithet}</div>
-                    <div className="q">"{marshal.quote}"</div>
-                  </div>
-                </motion.div>
-              )}
-              <div className="hint blink">CLICK TO CONTINUE</div>
-            </motion.div>
-          </motion.div>
-        )}
-        {territory && (
-          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismissConquest}>
-            <Confetti n={40} />
-            <motion.div className="px blue card" initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-              <div className="eyebrow">{territory.realm === 'stars' ? 'WORLD CONQUERED' : 'TERRITORY CAPTURED'} · {territory.year}</div>
-              <h1 className="blue">{px(territory.name)}</h1>
+            <motion.div className="px blue card" initial={{ scale: 0.6, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+              <div className="eyebrow">GOAL ACHIEVED · {done} OF {plan.goals.length}</div>
+              <h1 className="blue">{px(reward.title)}</h1>
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 20, marginTop: 20 }}>
-                <Napoleon mode="cheer" size={6} space={territory.realm === 'stars'} />
+                <Napoleon mode="cheer" size={6} />
                 <motion.div initial={{ y: -120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 300, damping: 14 }}>
                   <Flag size={7} />
                 </motion.div>
               </div>
-              <p>{territory.battle}. The imperial eagle now flies over {territory.name}.{territory.realm === 'stars' ? ' Even the stars salute.' : ''}</p>
+              <p>A goal struck off the wall. You wrote it in January and you kept your word. On to the next one.</p>
               <div className="hint blink">CLICK TO CONTINUE</div>
             </motion.div>
           </motion.div>

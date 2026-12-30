@@ -7,11 +7,12 @@ const api = {
   getSchedule: () => ipcRenderer.invoke('schedule:get'),
   proposeSchedule: (s: unknown) => ipcRenderer.invoke('schedule:propose', s),
   proposeSettings: (s: unknown) => ipcRenderer.invoke('settings:propose', s),
-  completeBattle: (minutes: number) => ipcRenderer.invoke('battle:complete', minutes),
-  abandonBattle: (minutes: number, elapsedSec: number) => ipcRenderer.invoke('battle:abandon', minutes, elapsedSec),
-  conquer: (id: string) => ipcRenderer.invoke('territory:conquer', id),
   resetGame: () => ipcRenderer.invoke('game:reset'),
   openExternal: (url: string) => ipcRenderer.invoke('open:external', url),
+  getPlan: () => ipcRenderer.invoke('plan:get'),
+  dispatchPlan: (action: unknown) => ipcRenderer.invoke('plan:dispatch', action),
+  exportPlan: () => ipcRenderer.invoke('plan:export'),
+  importPlan: () => ipcRenderer.invoke('plan:import'),
   onUpdate: (cb: (payload: unknown) => void) => {
     const handler = (_: unknown, payload: unknown) => cb(payload);
     ipcRenderer.on('gloire:update', handler);

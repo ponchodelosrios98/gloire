@@ -2,7 +2,7 @@
   "name": "gloire",
   "private": true,
   "version": "0.1.0",
-  "description": "GLOIRE — bloqueador de redes sociales con UI de videojuego japonés × Napoleón",
+  "description": "GLOIRE — a Big-Ass-Calendar style yearly planning wall with Napoleon, post-its and a social media blocker",
   "workspaces": [
     "packages/*",
     "apps/*"

@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain, shell, Tray, nativeImage, Menu, Notification } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, Tray, nativeImage, Menu, Notification, dialog } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { DEFAULT_SCHEDULE, type Schedule, type BattleMinutes, type GameEvent } from '@gloire/core';
+import { DEFAULT_SCHEDULE, type Schedule, type GameEvent, type PlanAction } from '@gloire/core';
 import { installServices, servicesInstalled, readStatus, writeInbox, readInbox } from './services.js';
 import * as game from './game.js';
+import * as planStore from './plan.js';
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -58,7 +59,7 @@ function updateTray() {
 }
 
 function broadcast() {
-  const payload = { state: game.getState(), status: readStatus(), services: servicesInstalled() };
+  const payload = { state: game.getState(), status: readStatus(), services: servicesInstalled(), plan: planStore.getPlan() };
   win?.webContents.send('gloire:update', payload);
   updateTray();
 }
@@ -84,6 +85,11 @@ function poll() {
 
 app.whenReady().then(() => {
   app.setName('GLOIRE');
+  // Packaged builds take the icon from the bundle; in dev the Dock would show Electron's.
+  if (!app.isPackaged && process.platform === 'darwin') {
+    const png = path.join(app.getAppPath(), 'resources', 'icon.png');
+    if (fs.existsSync(png)) app.dock?.setIcon(png);
+  }
   createWindow();
   tray = new Tray(trayIcon());
   tray.setContextMenu(
@@ -120,13 +126,14 @@ function devHarness() {
       return;
     }
     try {
-      if (cmd.js) await win.webContents.executeJavaScript(cmd.js, true);
+      let result: unknown = 'ok';
+      if (cmd.js) result = await win.webContents.executeJavaScript(cmd.js, true);
       if (cmd.wait) await new Promise((r) => setTimeout(r, cmd.wait));
       if (cmd.shot) {
         const img = await win.webContents.capturePage();
         fs.writeFileSync(cmd.shot, img.toPNG());
       }
-      fs.writeFileSync(file + '.done', 'ok');
+      fs.writeFileSync(file + '.done', typeof result === 'string' ? result : 'ok');
     } catch (e) {
       fs.writeFileSync(file + '.done', String(e));
     }
@@ -139,7 +146,30 @@ app.on('window-all-closed', () => {
 
 // ---------- IPC ----------
 ipcMain.handle('app:info', () => ({ fastTimer: FAST_TIMER, version: app.getVersion(), platform: process.platform }));
-ipcMain.handle('snapshot', () => ({ state: game.getState(), status: readStatus(), services: servicesInstalled() }));
+ipcMain.handle('snapshot', () => ({ state: game.getState(), status: readStatus(), services: servicesInstalled(), plan: planStore.getPlan() }));
+// ---------- planning wall ----------
+ipcMain.handle('plan:get', () => planStore.getPlan());
+ipcMain.handle('plan:dispatch', (_e, action: PlanAction) => {
+  const r = planStore.dispatch(action);
+  if (r.ok) broadcast();
+  return r;
+});
+ipcMain.handle('plan:export', async () => {
+  if (!win) return { ok: false, message: 'No window' };
+  const r = await dialog.showSaveDialog(win, { title: 'Export plan', defaultPath: `gloire-plan-${planStore.getPlan().year}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return { ok: false, message: 'Export cancelled' };
+  fs.writeFileSync(r.filePath, planStore.exportJson());
+  return { ok: true, message: `Plan saved to ${path.basename(r.filePath)}` };
+});
+ipcMain.handle('plan:import', async () => {
+  if (!win) return { ok: false, message: 'No window' };
+  const r = await dialog.showOpenDialog(win, { title: 'Import plan', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+  const file = r.filePaths[0];
+  if (r.canceled || !file) return { ok: false, message: 'Import cancelled' };
+  const res = planStore.importJson(fs.readFileSync(file, 'utf8'));
+  if (res.ok) broadcast();
+  return res.ok ? { ok: true, message: `Plan loaded from ${path.basename(file)}` } : res;
+});
 ipcMain.handle('services:install', () => {
   const r = installServices();
   setTimeout(broadcast, 1500);
@@ -153,24 +183,6 @@ ipcMain.handle('schedule:get', () => {
 });
 ipcMain.handle('schedule:propose', (_e, schedule: Schedule) => writeInbox('schedule.json', schedule));
 ipcMain.handle('settings:propose', (_e, settings: { killBypassBrowsers: boolean }) => writeInbox('settings.json', settings));
-ipcMain.handle('battle:complete', (_e, minutes: BattleMinutes) => {
-  const r = game.doCompleteBattle(minutes);
-  broadcast();
-  return { reward: r.reward, marshalId: r.marshalId };
-});
-ipcMain.handle('battle:abandon', (_e, minutes: BattleMinutes, elapsedSec: number) => {
-  game.doAbandonBattle(minutes, elapsedSec);
-  broadcast();
-});
-ipcMain.handle('territory:conquer', (_e, id: string) => {
-  try {
-    game.doConquer(id);
-    broadcast();
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, message: (e as Error).message };
-  }
-});
 ipcMain.handle('game:reset', () => {
   game.resetGame();
   broadcast();

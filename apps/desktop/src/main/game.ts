@@ -3,12 +3,9 @@ import {
   initialState,
   applyEvents,
   checkStreak,
-  completeBattle,
-  abandonBattle,
-  conquerTerritory,
+  normalizeGameState,
   type GameState,
   type GameEvent,
-  type BattleMinutes,
   type ExternalEvent,
 } from '@gloire/core';
 import { UF, SYS } from './services.js';
@@ -19,7 +16,7 @@ let eventsOffset = -1; // -1 = nunca leído
 function load(): GameState {
   try {
     const s = JSON.parse(fs.readFileSync(UF.game, 'utf8')) as GameState;
-    if (s && s.version === 1) return s;
+    if (s && s.version === 1) return normalizeGameState(s);
   } catch {
     /* nuevo */
   }
@@ -76,21 +73,10 @@ export function runStreakCheck(): boolean {
   return false;
 }
 
-export function doCompleteBattle(minutes: BattleMinutes) {
-  const r = completeBattle(state, minutes, new Date());
-  state = r.state;
-  save();
-  return { reward: r.reward, marshalId: r.marshalId, state };
-}
-
-export function doAbandonBattle(minutes: BattleMinutes, elapsedSec: number) {
-  state = abandonBattle(state, minutes, elapsedSec, new Date());
-  save();
-  return state;
-}
-
-export function doConquer(territoryId: string) {
-  state = conquerTerritory(state, territoryId, new Date());
+/** Applies already-built events (planning-wall rewards). applyEvents dedupes by id. */
+export function applyGameEvents(evs: GameEvent[]): GameState {
+  if (evs.length === 0) return state;
+  state = applyEvents(state, evs);
   save();
   return state;
 }

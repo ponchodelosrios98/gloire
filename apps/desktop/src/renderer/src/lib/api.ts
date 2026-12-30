@@ -1,4 +1,4 @@
-import type { GameState, DaemonStatus, Schedule, BattleMinutes } from '@gloire/core';
+import type { GameState, DaemonStatus, Schedule, PlanState, PlanAction, PlanDispatchResult } from '@gloire/core';
 
 export interface Services {
   installed: boolean;
@@ -9,6 +9,7 @@ export interface Snapshot {
   state: GameState;
   status: DaemonStatus | null;
   services: Services;
+  plan: PlanState;
 }
 export interface ScheduleInfo {
   current: Schedule;
@@ -23,11 +24,13 @@ interface GloireApi {
   getSchedule(): Promise<ScheduleInfo>;
   proposeSchedule(s: Schedule): Promise<boolean>;
   proposeSettings(s: { killBypassBrowsers: boolean }): Promise<boolean>;
-  completeBattle(minutes: BattleMinutes): Promise<{ reward: number; marshalId: string | null }>;
-  abandonBattle(minutes: BattleMinutes, elapsedSec: number): Promise<void>;
-  conquer(id: string): Promise<{ ok: boolean; message?: string }>;
+  /** Wipes the focus history (streak, log). The plan is untouched. */
   resetGame(): Promise<void>;
   openExternal(url: string): Promise<void>;
+  getPlan(): Promise<PlanState>;
+  dispatchPlan(action: PlanAction): Promise<PlanDispatchResult>;
+  exportPlan(): Promise<{ ok: boolean; message: string }>;
+  importPlan(): Promise<{ ok: boolean; message: string }>;
   onUpdate(cb: (s: Snapshot) => void): () => void;
 }
 

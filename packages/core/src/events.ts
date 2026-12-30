@@ -35,7 +35,13 @@ export type GameEvent =
   | (Base & { type: 'armistice_used'; day: string })
   | (Base & { type: 'armistice_earned' })
   | (Base & { type: 'streak_lost'; previous: number })
-  | (Base & { type: 'rank_up'; rankId: string });
+  | (Base & { type: 'rank_up'; rankId: string })
+  // ---- planning wall ----
+  | (Base & { type: 'milestone_done'; milestoneId: string; goalId: string; title: string; reward: number })
+  | (Base & { type: 'goal_conquered'; goalId: string; title: string; territoryId: string | null; reward: number })
+  | (Base & { type: 'adventure_done'; adventureId: string; title: string; reward: number })
+  | (Base & { type: 'habit_checked'; habitId: string; title: string; day: string; reward: number })
+  | (Base & { type: 'antihabit_slip'; antiHabitId: string; slipId: string; title: string; penalty: number });
 
 export type GameEventType = GameEvent['type'];
 
@@ -207,6 +213,22 @@ export function applyEvent(prev: GameState, ev: GameEvent): GameState {
     case 'marshal_unlocked':
       if (!s.marshals.includes(ev.marshalId)) s.marshals.push(ev.marshalId);
       break;
+    case 'milestone_done':
+    case 'adventure_done':
+      addGloire(s, ev.reward, key);
+      break;
+    case 'goal_conquered':
+      addGloire(s, ev.reward, key);
+      // A won campaign takes the next territory for free (no gloire cost).
+      if (ev.territoryId && !s.territories.includes(ev.territoryId)) s.territories.push(ev.territoryId);
+      break;
+    case 'habit_checked':
+      d.habitChecks = (d.habitChecks ?? 0) + 1;
+      addGloire(s, ev.reward, key);
+      break;
+    case 'antihabit_slip':
+      addGloire(s, ev.penalty, key);
+      break;
     case 'ordre_complete':
     case 'armistice_used':
     case 'armistice_earned':
@@ -219,6 +241,19 @@ export function applyEvent(prev: GameState, ev: GameEvent): GameState {
   pushLog(s, ev);
   afterDayUpdate(s, key, ev.ts);
   return s;
+}
+
+/** Fills fields added after a save file was written (additive, version stays 1). */
+export function normalizeGameState(s: GameState): GameState {
+  let changed = false;
+  const days: Record<string, DayStats> = {};
+  for (const [k, v] of Object.entries(s.days)) {
+    if (typeof v.habitChecks !== 'number') {
+      days[k] = { ...v, habitChecks: 0 };
+      changed = true;
+    } else days[k] = v;
+  }
+  return changed ? { ...s, days } : s;
 }
 
 export function applyEvents(state: GameState, evs: GameEvent[]): GameState {

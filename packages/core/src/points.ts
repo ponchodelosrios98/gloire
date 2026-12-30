@@ -8,6 +8,22 @@ export const GLOIRE = {
   ORDRE_BONUS: 80,
 } as const;
 
+/** Gloire paid by the planning wall. Milestones are battles, goals are campaigns. */
+export const PLAN_GLOIRE = {
+  /** one clean hour per habit per day; 3 habits ≈ 30/day, below a single battle */
+  HABIT_CHECK: 10,
+  /** a monthly milestone = a 50-minute battle */
+  MILESTONE: 120,
+  /** a mini adventure = a 90-minute battle */
+  ADVENTURE: 250,
+  /** a yearly goal conquered: two long battles, plus the next territory falls for free */
+  GOAL: 500,
+  /** breaking an anti-habit is desertion, same as a blocked attempt */
+  SLIP: -25,
+} as const;
+/** habit check-ins in one day that make the day qualify for the streak */
+export const HABITS_FOR_STREAK = 3;
+
 export type BattleMinutes = 25 | 50 | 90;
 export const BATTLE_TIERS: readonly BattleMinutes[] = [25, 50, 90];
 export const BATTLE_BASE: Record<BattleMinutes, number> = { 25: 50, 50: 120, 90: 250 };
@@ -66,15 +82,17 @@ export interface DayStats {
   battleMinutes: number;
   gloireEarned: number;
   ordreDone: boolean;
+  /** habit check-ins from the planning wall (may be missing in files saved before the planner) */
+  habitChecks: number;
 }
 
 export function emptyDay(): DayStats {
-  return { cleanHours: 0, attempts: 0, bypasses: 0, battles: 0, battleMinutes: 0, gloireEarned: 0, ordreDone: false };
+  return { cleanHours: 0, attempts: 0, bypasses: 0, battles: 0, battleMinutes: 0, gloireEarned: 0, ordreDone: false, habitChecks: 0 };
 }
 
-/** Un día cuenta para el streak si hubo ≥1 batalla o ≥4 horas limpias, con ≤2 intentos. */
+/** Un día cuenta para el streak si hubo ≥1 batalla, ≥4 horas limpias o ≥3 hábitos, con ≤2 intentos. */
 export function dayQualifies(d: DayStats): boolean {
-  return (d.battles >= 1 || d.cleanHours >= 4) && d.attempts <= 2;
+  return (d.battles >= 1 || d.cleanHours >= 4 || (d.habitChecks ?? 0) >= HABITS_FOR_STREAK) && d.attempts <= 2;
 }
 
 export const MAX_ARMISTICES = 2;

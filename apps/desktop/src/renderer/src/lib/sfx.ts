@@ -50,4 +50,11 @@ export const sfx = {
     tone(N(46), 0.12, 0.3, 'sawtooth', 0.05);
   },
   tick: () => tone(N(96), 0, 0.02, 'square', 0.015),
+  /** paper slap when a post-it lands */
+  stick: () => {
+    tone(N(50), 0, 0.04, 'triangle', 0.06);
+    tone(N(74), 0.02, 0.05, 'square', 0.02);
+  },
+  /** peel when a post-it is lifted */
+  peel: () => tone(N(70), 0, 0.06, 'sawtooth', 0.015),
 };

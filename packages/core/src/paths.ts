@@ -25,6 +25,7 @@ export function userFiles(home: string) {
   return {
     dir,
     game: `${dir}/game.json`,
+    plan: `${dir}/plan.json`,
     config: `${dir}/config.json`,
     /** eventos del watcher (usuario) que el daemon consolida en events.jsonl */
     watcherEvents: `${dir}/watcher.events.jsonl`,

@@ -4,55 +4,261 @@
 <meta charset="utf-8" />
 <title>DESERTER! — GLOIRE</title>
 <style>
-  :root { --night:#1b1240; --line:#120c2e; --cream:#f3e9c8; --gold:#ffd23f; --red:#e84a3a; --cyan:#4ff2e0; --grass:#8fd14f; --dirt:#a9733f; }
+  :root {
+    --night:#1b1240; --line:#120c2e; --cream:#f3e9c8; --gold:#ffd23f; --red:#e84a3a; --cyan:#4ff2e0; --grass:#8fd14f; --dirt:#a9733f;
+    --paper:#fbf7ea; --paper-2:#f1ead6; --paper-3:#e6dcc0; --kraft:#c9a66b; --kraft-2:#9c7340; --cork:#b78a58; --pencil:#6f6a66; --ink:#2a2622;
+    --poster-blue:#2f6fd6; --grid:#cdd9ef; --weekend:rgba(47,111,214,.1); --tape:rgba(255,241,170,.75);
+    --hand:"Chalkboard SE","Bradley Hand","Comic Sans MS",cursive; --px:"Courier New",ui-monospace,monospace;
+    --pi-yellow:#fff176; --pi-yellow-ink:#4a3b00; --pi-pink:#ff9ec4; --pi-pink-ink:#5a1030; --pi-green:#a3e47f; --pi-green-ink:#1f4a12;
+    --pi-blue:#8fd3ff; --pi-blue-ink:#0f3a5c; --pi-purple:#c9a7ff; --pi-purple-ink:#36175e; --pi-orange:#ffbd6b; --pi-orange-ink:#5a2e00; --pi-red:#ff7b7b; --pi-red-ink:#4a0a0a;
+    --pi-teal:#7fe0d4; --pi-teal-ink:#0b4a44; --pi-lime:#dcf276; --pi-lime-ink:#3a4600; --pi-coral:#ffa88c; --pi-coral-ink:#5c1f0a; --pi-rose:#f3b6d8; --pi-rose-ink:#5a1a46;
+    --hdr:20px; --lane:16px;
+  }
   * { box-sizing:border-box; }
-  html,body { height:100%; margin:0; background:linear-gradient(180deg,#120b33,#1b1240 50%,#2a1d5e); color:var(--cream); font-family:"Courier New", ui-monospace, monospace; overflow:hidden; image-rendering:pixelated; }
-  .crt { position:fixed; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 4px); mix-blend-mode:multiply; }
-  .floor { position:fixed; left:0; right:0; bottom:0; height:120px; background:var(--dirt); box-shadow: inset 0 22px 0 0 var(--grass), inset 0 30px 0 0 #5cab2e; }
-  .card { position:relative; margin:10vh auto 0; width:min(820px,92vw); padding:44px 48px 40px; background:#241a52; text-align:center;
-     box-shadow:0 -6px 0 0 var(--line), 0 6px 0 0 var(--line), -6px 0 0 0 var(--line), 6px 0 0 0 var(--line), inset 0 6px 0 0 rgba(255,255,255,.08), inset 0 -6px 0 0 rgba(0,0,0,.25); }
-  .eyebrow { color:var(--cyan); font-size:13px; letter-spacing:.2em; font-weight:700; }
-  h1 { margin:14px 0 0; font-size:clamp(44px,8vw,84px); line-height:1; color:var(--gold); text-shadow:5px 5px 0 var(--red), 10px 10px 0 var(--line); font-weight:900; letter-spacing:-.02em; }
-  .penalty { margin-top:26px; display:inline-block; background:var(--red); color:#fff; padding:10px 22px; font-weight:900; font-size:28px; text-shadow:2px 2px 0 var(--line);
-     box-shadow:0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line); }
-  p { font-size:22px; line-height:1.4; margin:26px auto 0; max-width:54ch; }
-  .url { font-size:14px; color:rgba(243,233,200,.5); margin-top:18px; word-break:break-all; }
-  .quote { margin-top:26px; color:var(--gold); font-size:18px; }
-  .blink { animation:b 1s steps(1) infinite; font-size:12px; letter-spacing:.2em; margin-top:26px; color:#fff; }
+  html,body { margin:0; min-height:100%; }
+  body { background:var(--cork) radial-gradient(rgba(0,0,0,.09) 1px, transparent 1.6px) 0 0/6px 6px; color:var(--ink); font-family:var(--hand); font-size:16px; line-height:1.2; }
+  .px { font-family:var(--px); font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+
+  /* ---------- marquee: the decree ---------- */
+  .marquee { background:#16121f; color:var(--cream); border-bottom:6px solid var(--kraft-2); box-shadow:0 6px 0 rgba(0,0,0,.25); padding:14px 28px 12px; display:grid; grid-template-columns:auto 1fr auto; gap:28px; align-items:center; }
+  .marquee h1 { margin:0; font-family:var(--px); font-weight:900; font-size:clamp(34px,5vw,56px); line-height:1; color:var(--gold); text-shadow:4px 4px 0 var(--red), 8px 8px 0 var(--line); letter-spacing:-.02em; }
+  .marquee .eyebrow { color:var(--cyan); font-size:11px; margin-bottom:6px; }
+  .marquee .penalty { display:inline-block; margin-top:10px; background:var(--red); color:#fff; padding:6px 14px; font-weight:900; font-size:14px; font-family:var(--px); text-shadow:2px 2px 0 var(--line); box-shadow:0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line); }
+  .marquee .mid { font-size:17px; color:var(--cream); max-width:60ch; line-height:1.3; }
+  .marquee .mid .url { font-size:12px; color:rgba(243,233,200,.5); margin-top:8px; word-break:break-all; font-family:var(--px); font-weight:400; letter-spacing:0; text-transform:none; }
+  .marquee .stats { display:flex; gap:18px; }
+  .marquee .stat { text-align:right; }
+  .marquee .stat .k { font-family:var(--px); font-size:9px; letter-spacing:.2em; color:var(--cyan); font-weight:900; }
+  .marquee .stat .v { font-family:var(--px); font-size:26px; font-weight:900; color:var(--gold); text-shadow:2px 2px 0 var(--line); }
+  .marquee .stat .v.w { color:#fff; }
+  .marquee .stat .v .of { font-size:12px; opacity:.6; margin-left:2px; }
+
+  /* ---------- the reminder strip ---------- */
+  .wrap { padding:16px 22px 26px; display:flex; flex-direction:column; gap:14px; max-width:1800px; margin:0 auto; }
+  .strip { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:18px; align-items:stretch; background:var(--kraft); box-shadow:0 0 0 3px var(--kraft-2), 4px 4px 0 rgba(0,0,0,.3); padding:14px 16px 14px 14px; }
+  .strip .clip { position:absolute; top:-10px; left:50%; width:70px; height:16px; margin-left:-35px; background:#5c5c66; box-shadow:inset 0 -4px 0 rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.25); }
+  .nap { display:flex; align-items:flex-end; gap:12px; }
+  .bubble { position:relative; background:var(--paper); color:var(--ink); font-size:16px; line-height:1.15; padding:9px 12px; box-shadow:0 0 0 2px var(--ink), 3px 3px 0 rgba(0,0,0,.3); max-width:260px; margin-bottom:12px; }
+  .bubble::after { content:''; position:absolute; left:-7px; bottom:10px; width:10px; height:10px; background:var(--paper); box-shadow:-2px 2px 0 0 var(--ink); transform:rotate(45deg); }
+  .why { min-width:0; }
+  .why .h { display:flex; align-items:baseline; gap:12px; margin:0 0 10px 4px; }
+  .why .h .tag { font-family:var(--px); font-weight:900; font-size:10px; letter-spacing:.14em; color:var(--paper); background:var(--kraft-2); padding:7px 10px; box-shadow:2px 2px 0 rgba(0,0,0,.3); }
+  .why .h .sub { font-size:20px; color:var(--paper); text-shadow:2px 2px 0 rgba(0,0,0,.35); }
+  .goals { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:14px 16px; }
+  .postit { position:relative; padding:9px 11px 10px; color:var(--pi-ink); background:linear-gradient(172deg, color-mix(in srgb, var(--pi), white 12%) 0%, var(--pi) 55%, color-mix(in srgb, var(--pi), black 8%) 100%); box-shadow:2px 3px 0 rgba(0,0,0,.25); transform:rotate(var(--rot,0deg)); min-height:70px; font-size:17px; line-height:1.12; }
+  .postit::before { content:''; position:absolute; top:-8px; left:50%; width:46px; height:14px; margin-left:-23px; background:var(--tape); transform:rotate(-3deg); }
+  .postit::after { content:''; position:absolute; right:0; bottom:0; width:14px; height:14px; background:linear-gradient(225deg, var(--kraft) 0 50%, color-mix(in srgb, var(--pi), black 20%) 50%); }
+  .postit .cat { font-family:var(--px); font-weight:900; font-size:8px; letter-spacing:.14em; text-transform:uppercase; opacity:.75; margin-bottom:4px; }
+  .postit .meta { font-family:var(--px); font-weight:700; font-size:8px; letter-spacing:.1em; text-transform:uppercase; opacity:.8; margin-top:8px; }
+  .postit .next { font-size:13px; margin-top:4px; opacity:.9; }
+  .postit.done { filter:saturate(.45) brightness(1.03); }
+  .postit.done .t { text-decoration:line-through; opacity:.7; }
+  .side { display:flex; flex-direction:column; gap:8px; min-width:220px; max-width:260px; }
+  .side .k { font-family:var(--px); font-weight:900; font-size:8px; letter-spacing:.16em; color:var(--ink); }
+  .chip { display:flex; align-items:center; gap:8px; background:var(--paper); padding:3px 8px; font-size:14px; box-shadow:2px 2px 0 rgba(0,0,0,.25); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip i { flex:none; width:14px; height:14px; background:var(--paper); box-shadow:inset 0 0 0 2px var(--ink); font-style:normal; font-family:var(--px); font-size:10px; font-weight:900; display:grid; place-items:center; color:#1f4a12; }
+  .chip.on { background:var(--pi-green); color:var(--pi-green-ink); }
+  .chip.on i { background:var(--grass); }
+  .chip .streak { margin-left:auto; font-family:var(--px); font-size:9px; font-weight:900; }
+  .not { background:var(--pi-red); color:var(--pi-red-ink); padding:5px 9px; font-size:13px; line-height:1.15; box-shadow:2px 2px 0 rgba(0,0,0,.25); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .not b { font-family:var(--px); font-size:9px; letter-spacing:.1em; margin-right:6px; }
+
+  /* ---------- the poster ---------- */
+  .poster { position:relative; background:var(--paper); box-shadow:0 0 0 3px var(--ink), 7px 7px 0 rgba(0,0,0,.3); padding:8px 10px 10px 6px; display:grid; grid-template-columns:36px repeat(31, minmax(0,1fr)) clamp(170px, 16vw, 230px); user-select:none; }
+  .pin { position:absolute; width:12px; height:12px; background:var(--red); box-shadow:inset -3px -3px 0 rgba(0,0,0,.3), 0 2px 0 rgba(0,0,0,.35); z-index:6; }
+  .pin.tl { left:10px; top:8px; } .pin.tr { right:10px; top:8px; } .pin.bl { left:10px; bottom:8px; } .pin.br { right:10px; bottom:8px; }
+  .phead { grid-column:1 / -1; display:flex; align-items:baseline; gap:18px; padding:6px 10px 6px 14px; border-bottom:3px solid var(--poster-blue); margin-bottom:6px; }
+  .phead h2 { margin:0; font-family:var(--px); font-weight:900; font-size:22px; color:var(--poster-blue); letter-spacing:.02em; text-shadow:3px 3px 0 var(--grid); }
+  .phead .q { font-size:19px; color:var(--pencil); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic; }
+  .phead .yr { font-size:30px; color:var(--red); transform:rotate(-4deg); font-weight:700; }
+  .mlabel { grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); text-align:center; font-size:14px; font-weight:700; color:var(--poster-blue); border-left:2px solid var(--poster-blue); padding:2px 0; letter-spacing:.04em; overflow:hidden; }
+  .dcell { position:relative; box-shadow:inset -1px 0 0 var(--grid), inset 0 -2px 0 var(--poster-blue); padding:2px 0 0 2px; line-height:1; min-width:0; }
+  .dcell .wd { font-size:8.5px; color:var(--pencil); line-height:9px; font-family:var(--px); }
+  .dcell .dn { font-size:11px; color:var(--ink); line-height:11px; }
+  .dcell.we { background:var(--weekend); }
+  .dcell.past .dn { opacity:.5; }
+  .dcell.today { box-shadow:inset 0 0 0 2px var(--poster-blue), inset 0 -2px 0 var(--poster-blue); background:rgba(255,241,118,.35); }
+  .dcell.void { background:repeating-linear-gradient(45deg, transparent 0 4px, rgba(47,111,214,.13) 4px 6px); }
+  .seg { align-self:start; z-index:2; font-size:11px; line-height:14px; padding:0 5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--pi-ink); background:var(--pi); box-shadow:1px 2px 0 rgba(0,0,0,.25); }
+  .seg.milestone { box-shadow:1px 2px 0 rgba(0,0,0,.25), inset 0 0 0 1.5px var(--pi-ink); opacity:.92; }
+  .seg.goal { box-shadow:1px 2px 0 rgba(0,0,0,.3), inset 0 0 0 2px var(--ink); font-weight:700; }
+  .seg.done { text-decoration:line-through; filter:saturate(.5); }
+  .seg.one { font-weight:700; text-align:center; padding:0; letter-spacing:.02em; }
+  .seg.nofirst { border-left:2px dashed rgba(0,0,0,.35); }
+  .seg.nolast { clip-path:polygon(0 0, calc(100% - 4px) 0, 100% 25%, calc(100% - 4px) 50%, 100% 75%, calc(100% - 4px) 100%, 0 100%); }
+  .marker { z-index:5; align-self:end; justify-self:center; pointer-events:none; position:relative; margin-bottom:2px; }
+  .marker .tt { position:absolute; top:-10px; left:50%; transform:translateX(-50%); font-family:var(--px); font-weight:900; font-size:7px; letter-spacing:.1em; color:var(--paper); background:var(--poster-blue); padding:2px 3px; }
+  .qg { background:var(--paper-2); border-left:3px solid var(--poster-blue); padding:6px 8px 8px; display:flex; flex-direction:column; gap:5px; overflow:hidden; min-width:0; }
+  .qg.cur { background:#fff8d6; }
+  .qg-h { font-family:var(--px); font-weight:900; font-size:9px; letter-spacing:.1em; color:var(--paper); background:var(--poster-blue); padding:5px 14px 5px 8px; clip-path:polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); align-self:flex-start; }
+  .qg-goal { display:grid; grid-template-columns:12px 1fr auto; align-items:center; gap:6px; font-size:13px; line-height:1.05; color:var(--pi-ink); background:var(--pi); padding:3px 6px; box-shadow:1px 2px 0 rgba(0,0,0,.22); min-width:0; }
+  .qg-goal .t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qg-goal .n { font-family:var(--px); font-weight:900; font-size:8px; opacity:.8; }
+  .qg-goal .box { width:11px; height:11px; background:var(--paper); box-shadow:inset 0 0 0 1.5px var(--ink); display:grid; place-items:center; font:900 8px var(--px); }
+  .qg-goal.done .t { text-decoration:line-through; opacity:.7; }
+  .qg-goal.done .box { background:var(--grass); }
+  .qg-empty { font-size:13px; color:var(--pencil); border:2px dashed rgba(42,38,34,.3); padding:6px; text-align:center; }
+  .foot { text-align:center; color:var(--paper); text-shadow:2px 2px 0 rgba(0,0,0,.35); font-size:14px; }
+  .foot .blink { font-family:var(--px); font-weight:900; font-size:11px; letter-spacing:.2em; animation:b 1s steps(1) infinite; margin-top:6px; }
   @keyframes b { 50% { opacity:0; } }
-  .sprite { display:block; margin:26px auto 0; }
+
+  /* ---------- no plan yet: the plain decree ---------- */
+  .plain { margin:8vh auto 0; width:min(820px,92vw); padding:44px 48px 40px; background:#241a52; color:var(--cream); text-align:center; box-shadow:0 -6px 0 0 var(--line), 0 6px 0 0 var(--line), -6px 0 0 0 var(--line), 6px 0 0 0 var(--line); }
+  .plain p { font-size:20px; line-height:1.4; max-width:54ch; margin:22px auto 0; }
+  .plain .quote { margin-top:22px; color:var(--gold); font-size:18px; }
 </style>
 </head>
 <body>
-  <div class="crt"></div>
-  <div class="floor"></div>
-  <section class="card">
-    <div class="eyebrow">IMPERIAL DECREE</div>
-    <h1>DESERTER!</h1>
-    <svg class="sprite" id="nap" width="96" height="144" viewBox="0 0 96 144"></svg>
-    <div class="penalty">-25 GLOIRE</div>
-    <p>This network is blocked during the campaign. Every attempt costs gloire and breaks the current clean hour. Back to the front: a 25-minute battle earns it back twice over.</p>
-    <div class="url" id="u"></div>
-    <div class="quote" id="q"></div>
-    <div class="blink">GAME OVER FOR THIS TAB · PRESS ⌘W</div>
-  </section>
-  <script>
-    const p = new URLSearchParams(location.search);
-    document.getElementById('u').textContent = p.get('u') || '';
-    const quotes = [
-      '"Victory belongs to the most persevering." — Napoleon',
-      '"An army marches on its stomach… and its attention."',
-      '"Never interrupt your enemy while he is making a mistake. You are not the enemy."',
-      '"Courage does not always roar. Sometimes it closes the tab."',
-      '"Moscow is far. Every clean hour is a league."',
-    ];
-    document.getElementById('q').textContent = quotes[Math.floor(Math.random()*quotes.length)];
-    // Napoleón pixel (16x24), cara seria.
-    const F = ['......KKKK......','...KKKKKKKKKK...','.KKKKKKKKKKKKKK.','KKKKKBRWKKKKKKKK','.KKKKKKKKKKKKKK.','....HHSSSSHH....','....HSSSSSSH....','....SSKSSKSS....','....SSSSSSSS....','.....SSRRSS.....','......SSSS......','....BBWWWWBB....','...GBBWWWWBBG...','..GGBBWWWWBBGG..','..BBBBWBBWBBBB..','..BBBBWBBWBBBB..','..BBBSSBBBBBBB..','..BBBBBBBBBBBB..','..DBBBBBBBBBBD..','...DDBBBBBBDD...','....WWWWWWWW....','....WWW..WWW....','....KKK..KKK....','...KKKK..KKKK...'];
-    const C = {K:'#16121f',B:'#3b63d9',D:'#1d3a9c',W:'#fdfbf4',R:'#e84a3a',G:'#ffd23f',S:'#f4cba4',H:'#4a2f1b'};
-    const svg = document.getElementById('nap'); let s='';
-    F.forEach((row,y)=>[...row].forEach((c,x)=>{ if(c!=='.') s+=`<rect x="${x*6}" y="${y*6}" width="6" height="6" fill="${C[c]}"/>`; }));
-    svg.innerHTML = s; svg.setAttribute('shape-rendering','crispEdges');
-  </script>
+<script id="gloire-data" type="application/json">null</script>
+<div id="root"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const blockedUrl = params.get('u') || '';
+  let V = null;
+  try { V = JSON.parse(document.getElementById('gloire-data').textContent); } catch (e) { V = null; }
+
+  const QUOTES = [
+    '"Victory belongs to the most persevering." — Napoleon',
+    '"Courage does not always roar. Sometimes it closes the tab."',
+    '"Moscow is far. Every clean hour is a league."',
+    '"You wrote the plan. The plan did not write itself."',
+    '"A wall full of post-its is a battlefield drawn in advance."',
+    '"The Guard does not scroll. The Guard marches."',
+  ];
+  const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const fmtDay = (key) => { const [, mo, d] = key.split('-').map(Number); return `${d} ${MONTH_LONG[mo - 1].slice(0, 3)}`; };
+
+  // Napoleon pixel sprite (16x24), serious face.
+  const F = ['......KKKK......','...KKKKKKKKKK...','.KKKKKKKKKKKKKK.','KKKKKBRWKKKKKKKK','.KKKKKKKKKKKKKK.','....HHSSSSHH....','....HSSSSSSH....','....SSKSSKSS....','....SSSSSSSS....','.....SSRRSS.....','......SSSS......','....BBWWWWBB....','...GBBWWWWBBG...','..GGBBWWWWBBGG..','..BBBBWBBWBBBB..','..BBBBWBBWBBBB..','..BBBSSBBBBBBB..','..BBBBBBBBBBBB..','..DBBBBBBBBBBD..','...DDBBBBBBDD...','....WWWWWWWW....','....WWW..WWW....','....KKK..KKK....','...KKKK..KKKK...'];
+  const C = { K: '#16121f', B: '#3b63d9', D: '#1d3a9c', W: '#fdfbf4', R: '#e84a3a', G: '#ffd23f', S: '#f4cba4', H: '#4a2f1b' };
+  const napoleon = (px) => {
+    let s = '';
+    F.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += `<rect x="${x * px}" y="${y * px}" width="${px}" height="${px}" fill="${C[c]}"/>`; }));
+    return `<svg width="${16 * px}" height="${24 * px}" viewBox="0 0 ${16 * px} ${24 * px}" shape-rendering="crispEdges" style="display:block">${s}</svg>`;
+  };
+
+  const root = document.getElementById('root');
+
+  if (!V) {
+    root.innerHTML = `
+      <section class="plain">
+        <div class="px" style="color:var(--cyan);font-size:12px">IMPERIAL DECREE</div>
+        <h1 style="margin:14px 0 0;font-family:var(--px);font-size:clamp(44px,8vw,84px);line-height:1;color:var(--gold);text-shadow:5px 5px 0 var(--red),10px 10px 0 var(--line)">DESERTER!</h1>
+        <div style="display:flex;justify-content:center;margin-top:22px">${napoleon(6)}</div>
+        <div class="marquee" style="display:inline-block;background:none;border:0;box-shadow:none;padding:0;margin-top:18px"><span class="penalty">ATTEMPT RECORDED</span></div>
+        <p>This network is blocked during the campaign. Every attempt breaks the current clean hour and puts your focus streak at risk. Open GLOIRE and write your year on the wall: next time you desert, your own plan will be waiting here.</p>
+        <div class="quote">${esc(quote)}</div>
+        <div style="font-size:12px;opacity:.5;margin-top:14px;word-break:break-all">${esc(blockedUrl)}</div>
+      </section>`;
+    return;
+  }
+
+  // ---------- derived
+  const yearStart = `${V.year}-01-01`;
+  const daysLine = V.daysLeft === null ? `the ${V.year} campaign is over` : V.daysLeft < 0 ? `the campaign starts in <b>${-V.daysLeft}</b> day${-V.daysLeft === 1 ? '' : 's'}` : `<b>${V.daysLeft}</b> day${V.daysLeft === 1 ? '' : 's'} left in ${V.year}`;
+  const first = V.focus[0];
+  const bubble = first
+    ? `You wrote “${esc(first.title)}” on the wall${first.day ? ` for ${fmtDay(first.day)}` : ''}${first.nextBattle ? `, and the next battle is “${esc(first.nextBattle)}”` : ''}. Is this tab taking the hill?`
+    : 'Nothing left to conquer this quarter? Then plan the next one, Sire. Not this.';
+
+  const goalCard = (g, i) => `
+    <div class="postit ${g.done ? 'done' : ''}" style="--pi:var(--pi-${g.color});--pi-ink:var(--pi-${g.color}-ink);--rot:${((i % 5) - 2) * 0.9}deg">
+      <div class="cat">${esc(g.category)}</div>
+      <div class="t">🚀🎉 ${esc(g.title)}</div>
+      ${g.nextBattle ? `<div class="next">→ ${esc(g.nextBattle)}</div>` : ''}
+      <div class="meta">${g.battlesTotal ? `${g.battlesDone}/${g.battlesTotal} battles` : 'no battles planned'}${g.day ? ` · by ${fmtDay(g.day)}` : ''}</div>
+    </div>`;
+
+  const habitChip = (h) => `<div class="chip ${h.checkedToday ? 'on' : ''}"><i>${h.checkedToday ? '✓' : ''}</i>${esc(h.title)}${h.streak > 0 ? `<span class="streak">🔥${h.streak}</span>` : ''}</div>`;
+  const notCard = (n) => `<div class="not"><b>${n.daysClean}D CLEAN</b>${esc(n.text)}</div>`;
+
+  // ---------- calendar grid
+  const HDR = 20, LANE = 16;
+  const available = Math.max(360, window.innerHeight - 420);
+  const base = Math.max(HDR + LANE + 4, Math.min(60, Math.floor(available / 12)));
+  const rows = V.months.map((m) => Math.max(base, HDR + m.lanes * LANE + 4));
+  let cal = '';
+  cal += `<i class="pin tl"></i><i class="pin tr"></i><i class="pin bl"></i><i class="pin br"></i>`;
+  cal += `<div class="phead"><h2>THE YEAR</h2><div class="q">${esc(V.quote)}</div><div class="yr">${V.year}</div></div>`;
+  V.months.forEach((m) => { cal += `<div class="mlabel" style="grid-row:${m.m + 1}" title="${MONTH_LONG[m.m - 1]}">${m.label}</div>`; });
+  const todayParts = V.today.split('-').map(Number);
+  V.months.forEach((m) => {
+    for (let d = 1; d <= 31; d++) {
+      const style = `grid-column:${d + 1};grid-row:${m.m + 1}`;
+      if (d > m.days) { cal += `<div class="dcell void" style="${style}"></div>`; continue; }
+      const wd = (m.firstWeekday + d - 1) % 7;
+      const key = `${V.year}-${String(m.m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isToday = key === V.today;
+      const past = V.today > key;
+      cal += `<div class="dcell ${wd === 0 || wd === 6 ? 'we' : ''} ${past ? 'past' : ''} ${isToday ? 'today' : ''}" style="${style}"><div class="wd">${WD[wd]}</div><div class="dn">${d}</div></div>`;
+    }
+  });
+  V.segments.forEach((s) => {
+    const len = s.toDay - s.fromDay + 1;
+    const badge = s.kind === 'goal' ? '🚀🎉' : s.kind === 'adventure' ? '🥳' : '';
+    let text = badge ? `${badge} ${s.title}` : s.title;
+    if (len === 2) text = badge ? `${badge.slice(0, 2)} ${s.title.slice(0, 3)}…` : s.title.length > 6 ? s.title.slice(0, 5) + '…' : s.title;
+    if (len === 1 && s.kind === 'goal') text = '🚀';
+    else if (len === 1 && s.kind === 'adventure') text = '🥳';
+    else if (len === 1) {
+      const ini = s.title.trim().split(/\s+/).map((w) => Array.from(w)[0] || '').filter((c) => /[\p{L}\p{N}$]/u.test(c));
+      text = (ini.length >= 2 ? ini[0] + ini[1] : Array.from(s.title.replace(/\s+/g, '')).slice(0, 2).join('')).toUpperCase();
+    }
+    cal += `<div class="seg ${s.kind} ${s.done ? 'done' : ''} ${len === 1 ? 'one' : ''} ${s.isStart ? '' : 'nofirst'} ${s.isEnd ? '' : 'nolast'}" style="grid-column:${s.fromDay + 1} / span ${len};grid-row:${s.month + 1};margin-top:${HDR + s.lane * LANE}px;height:${LANE - 2}px;--pi:var(--pi-${s.color});--pi-ink:var(--pi-${s.color}-ink)" title="${esc(s.title)}">${esc(text)}</div>`;
+  });
+  const a = V.anchor.split('-').map(Number);
+  cal += `<div class="marker" style="grid-column:${a[2] + 1};grid-row:${a[1] + 1}"><span class="tt">TODAY</span>${napoleon(2)}</div>`;
+  V.quarters.forEach((q) => {
+    const MAX = 6;
+    cal += `<div class="qg ${q.current ? 'cur' : ''}" style="grid-column:33;grid-row:${3 * q.q - 1} / span 3"><div class="qg-h">Q${q.q} · ${esc(q.label.toUpperCase())}</div>`;
+    if (q.goals.length === 0) cal += `<div class="qg-empty">no goal set for Q${q.q}</div>`;
+    q.goals.slice(0, MAX).forEach((g) => {
+      cal += `<div class="qg-goal ${g.done ? 'done' : ''}" style="--pi:var(--pi-${g.color});--pi-ink:var(--pi-${g.color}-ink)" title="${esc(g.title)}"><span class="box">${g.done ? '✓' : ''}</span><span class="t" style="font-weight:700">🚀 ${esc(g.title)}</span>${g.battlesTotal ? `<span class="n">${g.battlesDone}/${g.battlesTotal}</span>` : '<span></span>'}</div>`;
+    });
+    if (q.goals.length > MAX) cal += `<div class="n px" style="font-size:8px;color:var(--pencil);text-align:right">+${q.goals.length - MAX} more</div>`;
+    cal += `</div>`;
+  });
+
+  root.innerHTML = `
+    <header class="marquee">
+      <div>
+        <div class="eyebrow px">IMPERIAL DECREE</div>
+        <h1>DESERTER!</h1>
+        <span class="penalty">ATTEMPT RECORDED</span>
+      </div>
+      <div class="mid">
+        This network is blocked during the campaign. Every attempt breaks the current clean hour, and three in a day cost you the streak. Below is the year you planned. Look at it, then close this tab.
+        <div class="url">${esc(blockedUrl)}</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">${V.year} · DAY</div><div class="v">${String(V.yearDay).padStart(3, '0')}<span class="of">/${V.yearDays}</span></div></div>
+        <div class="stat"><div class="k">GOALS</div><div class="v w">${V.goalsDone}<span class="of">/${V.goalsTotal}</span></div></div>
+        <div class="stat"><div class="k">BATTLES</div><div class="v w">${V.battlesDone}<span class="of">/${V.battlesTotal}</span></div></div>
+        <div class="stat"><div class="k">FOCUS STREAK</div><div class="v w">${String(V.streak).padStart(2, '0')}</div></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="strip">
+        <div class="clip"></div>
+        <div class="nap">${napoleon(5)}<div class="bubble">${bubble}</div></div>
+        <div class="why">
+          <div class="h"><span class="tag">WHY YOU ARE HERE</span><span class="sub">${V.focus.length ? `Your open campaigns · ${daysLine}` : daysLine}</span></div>
+          <div class="goals">${V.focus.length ? V.focus.map(goalCard).join('') : `<div class="postit" style="--pi:var(--pi-yellow);--pi-ink:var(--pi-yellow-ink)"><div class="cat">THE WALL</div><div class="t">No goals on the wall yet. Open GLOIRE → WAR ROOM and write the first campaign.</div></div>`}</div>
+        </div>
+        <div class="side">
+          <div class="k">TODAY'S DRILLS</div>
+          ${V.habits.length ? V.habits.map(habitChip).join('') : '<div class="chip" style="opacity:.7">no habits this quarter</div>'}
+          ${V.antiHabits.length ? `<div class="k" style="margin-top:6px">NOT TO-DO</div>${V.antiHabits.slice(0, 3).map(notCard).join('')}` : ''}
+        </div>
+      </section>
+      <section class="poster" style="grid-template-rows:auto ${rows.map((r) => r + 'px').join(' ')}">${cal}</section>
+      <div class="foot">${esc(quote)}<div class="blink">GAME OVER FOR THIS TAB · PRESS ⌘W · GO TAKE THE HILL</div></div>
+    </main>`;
+})();
+</script>
 </body>
 </html>

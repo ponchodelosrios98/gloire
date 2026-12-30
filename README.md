@@ -1,38 +1,52 @@
-# GLOIRE — the arcade campaign against distraction
+# GLOIRE — the planning wall
 
-A macOS desktop app that blocks social media during your campaign hours with the strongest friction a personal Mac allows, and turns the time you don't waste into an 8-bit Napoleonic conquest of Europe. Only **YouTube** and **Spotify** pass.
+> *If you don't plan your year, the year will plan itself — and you probably won't like the result.*
 
-![Campaign map](docs/screenshots/campaign.png)
+A macOS desktop app built around Jesse Itzler's **Big Ass Calendar** method: one wall, one year, post-its for everything that matters. Goals by quarter with a target date on the calendar, battles by month, a mini adventure every eight weeks, habits to drill and a NOT to-do list. Napoleon marches along the calendar. Underneath, an uncompromising social-media blocker keeps campaign hours clean, and the only score is your **focus streak**: no points, no shop, no game to play instead of the year.
 
-| Focus battle | Victory |
+![The year](docs/screenshots/year.png)
+
+| War room: goals by quarter | Breaking down the impossible |
 | --- | --- |
-| ![Battle](docs/screenshots/battle.png) | ![Victory](docs/screenshots/victory.png) |
+| ![War room](docs/screenshots/warroom.png) | ![Milestones](docs/screenshots/milestones.png) |
 
-## What gets blocked
+| Drills | The DESERTER! page |
+| --- | --- |
+| ![Drills](docs/screenshots/drills.png) | ![Blocked page](docs/screenshots/blocked.png) |
 
-Instagram, Facebook, TikTok, X/Twitter, Threads, Snapchat, Reddit, Pinterest (plus their CDNs) and the LinkedIn feed (`linkedin.com/feed`; messaging, profiles, jobs and search stay open). The list lives in `packages/core/src/blocklist.ts`.
+## The wall
 
-## The three layers (all active during block hours)
+Three screens on a cork wall, plus the log and settings. Everything is a post-it: double-click to write, drag to move, right-click or `⋯` for colors and options, empty text tears it off.
+
+| Screen | What lives there |
+| --- | --- |
+| **THE YEAR** | The poster: one row per month, 31 day columns with weekday initials, weekends shaded. Click a day to stick a note, drag the edges to stretch it over a range, drag the strip to move it. Campaigns sit on their target date in bold with a 🚀🎉, every battle on its day in its campaign's colour, dated adventures (🥳, orange travel paper) on their range; drag any of them to another day. The current month starts expanded, with taller lanes and full titles; click any month name on the left to expand or collapse it. In the quarter gutter you can tick a goal off or drag it onto a day to set its target date. The gutter lists each quarter's goals; the clipboard on top shows today, days left, the next battle, the next adventure and today's habit check-ins. Napoleon stands on today (or waits on Jan 1 before the year starts). |
+| **WAR ROOM** | Categories × quarters. Three categories come seeded (**Physical**, **Family Office**, **Handle**); rename, recolor, add or tear off any of them. Each goal is a campaign with its own paper colour (its battles wear the same colour everywhere); drag it to another quarter or category, and give it a **target date** from its menu so it appears on THE YEAR (a date in another quarter moves the goal there). Below, the milestone grid breaks every goal into monthly battles, with Napoleon on the current month. Every battle sits on a day of the calendar (the last day of its month until you pick one from its menu); moving it to another month keeps the day. |
+| **DRILLS** | Six two-month tickets for **mini adventures** (one every ~8 weeks; Napoleon nags when a slot is empty), **winning habits** by quarter with a Mon–Sun check-in strip and streak flame, and the red **NOT to-do** cards counting days clean with an "I slipped" confession. |
+
+The app ships with an example plan (the 2027 seed) so the wall is never blank. Tear it off, reload it or start blank from **Settings → Planner**, which also exports and imports the plan as JSON. The plan lives in `~/Library/Application Support/Gloire/plan.json`.
+
+## The top bar
+
+The HUD keeps four numbers and nothing else: the **day of the year** (`073 / 365`, or `T−3` before the year starts), **goals** done, **battles** done, **adventures** done out of six, and the **focus streak**. A day counts toward the streak when you bank four clean hours inside block hours or check three habits, with at most two blocked attempts. Every seven days earns an armistice shield (max two) that absorbs one bad day. Striking a goal off the wall throws confetti; everything else is quiet on purpose.
+
+## Blocking
+
+Instagram, Facebook, TikTok, X/Twitter, Threads, Snapchat, Reddit, Pinterest (plus their CDNs) and the LinkedIn feed are blocked during campaign hours with three layers. Only **YouTube** and **Spotify** pass. The list lives in `packages/core/src/blocklist.ts`.
 
 | Layer | How | Why it is hard to bypass |
 | --- | --- | --- |
 | Chrome admin policy | Root daemon writes `URLBlocklist` / `URLAllowlist` to `/Library/Managed Preferences/<you>/com.google.Chrome.plist` | Enforced by Chrome itself, incognito included. Shows "blocked by your administrator". |
 | `/etc/hosts` | Blocked hosts resolve to `0.0.0.0` between `# GLOIRE-BEGIN/END` markers | Covers every app, `curl`, and any other browser. Restored within 5 s if edited. |
-| Tab watcher | User LaunchAgent polls Chrome tabs every 2 s via JXA | Redirects forbidden tabs to the **DESERTER!** page and records the attempt (-25 gloire). |
+| Tab watcher | User LaunchAgent polls Chrome tabs every 2 s via JXA | Redirects forbidden tabs to the **DESERTER!** page and records the attempt (three in a day break the streak). |
 
-Plus: other browsers (Safari, Firefox, Arc, Brave, Edge, Opera, Orion, Vivaldi…) are killed on launch during block hours (-50 gloire). The daemon runs with `KeepAlive`, re-applies everything every 5 s, and reloads the watcher if it is unloaded.
+**The DESERTER! page is your wall.** Besides Napoleon, it shows why you are here: the open goals of the current quarter with their next battle, today's habit check-ins, the NOT to-do cards and the whole year calendar with every sticky, so the tab you just lost reminds you what you traded it for. The watcher renders it from `plan.json` and `game.json` (no network) and refreshes it whenever the plan or the day changes.
 
-**Napoleon's furloughs.** Two 15-minute windows a day (default **12:00** and **17:00**) when the block lifts across all three layers so you can post your content on social media. During a furlough the HUD shows **FURLOUGH** and the countdown to when the block resumes. Edit or clear the two times in Settings → Block schedule. Because a furlough grants free time, adding or moving one is a loosening and only takes effect at the next midnight; removing one tightens and applies instantly.
+Plus: other browsers (Safari, Firefox, Arc, Brave, Edge, Opera, Orion, Vivaldi…) are killed on launch during block hours. The daemon runs with `KeepAlive`, re-applies everything every 5 s, and reloads the watcher if it is unloaded.
 
-**There is no off switch in the app.** Loosening the schedule (later start, earlier end, fewer days, adding/moving furloughs) only takes effect at the next midnight. Tightening applies instantly. The same rule applies to turning off the browser killer.
+**Napoleon's furloughs.** Two 15-minute windows a day (default **12:00** and **17:00**) when the block lifts so you can post on social media. Adding or moving a furlough loosens the day and only takes effect at the next midnight; removing one applies instantly.
 
-## The game
-
-- **Gloire** is the currency. +10 per clean hour inside block hours (no attempts), +50/+120/+250 per 25/50/90-minute focus battle, multiplied by `1 + 0.1 × min(streak, 10)`. Attempts cost -25, bypass or tampering -50.
-- **Streak**: a day counts if you win ≥1 battle or bank ≥4 clean hours, with ≤2 attempts. Every 7 days you earn an **armistice** (streak shield, max 2).
-- **Territories**: 24 regions from Corsica to Moscow in historical order across five worlds (Italy, The Rhine, Grande Armée, Iberia & North, Russia); cost `100 × 1.25^i`. After Moscow a sixth sci-fi world, **The Stars**, opens with 8 planets from the Moon to Andromeda. Conquer from the map (Napoleon marches there) or the Objective panel. Each owned territory pays +1 gloire of tribute per clean hour.
-- **Marshals**: 20 % drop per battle (pity at 5) to recruit one of Napoleon's 26 marshals.
-- **Daily orders**: three deterministic goals per day, +80 gloire when all three clear.
+**There is no off switch in the app.** Loosening the schedule only takes effect at the next midnight. Tightening applies instantly. The same rule applies to turning off the browser killer.
 
 ## Requirements
 
@@ -50,7 +64,7 @@ On first launch the title screen asks to **Install the Guard**. This runs `scrip
 - `/Library/LaunchDaemons/com.gloire.daemon.plist` → root daemon (`/Library/Application Support/Gloire/bin/daemon.cjs`)
 - `~/Library/LaunchAgents/com.gloire.watcher.plist` → tab watcher
 
-macOS will ask once whether **node** may control Google Chrome. Say yes (System Settings → Privacy & Security → Automation if you missed it).
+macOS will ask once whether **node** may control Google Chrome. Say yes (System Settings → Privacy & Security → Automation if you missed it). You can also enter unprotected and plan first.
 
 Build a `.dmg` / `.app`:
 
@@ -67,7 +81,7 @@ open -a "Google Chrome" chrome://policy                     # URLBlocklist liste
 tail -f "/Library/Application Support/Gloire/daemon.log"
 ```
 
-Open `instagram.com` in Chrome during block hours: Chrome shows the policy block page, the watcher redirects the tab to the DESERTER! page within 2 s, and the Log shows -25 gloire.
+Open `instagram.com` in Chrome during block hours: Chrome shows the policy block page, the watcher redirects the tab to the DESERTER! page within 2 s, and the attempt appears in the Log.
 
 ## Removing it (Terminal only, on purpose)
 
@@ -75,24 +89,27 @@ Open `instagram.com` in Chrome during block hours: Chrome shows the policy block
 sudo bash scripts/uninstall.sh
 ```
 
-Your game progress stays in `~/Library/Application Support/Gloire/game.json`.
+Your plan stays in `~/Library/Application Support/Gloire/plan.json` and your focus history (streak, log) in `game.json` next to it.
 
 ## Dev helpers
 
 - `GLOIRE_FAST_TIMER=1` → battles last seconds instead of minutes.
-- `GLOIRE_DRY_ROOT=/tmp/gloire-dry` → daemon and app use a fake system root (no sudo, no process killing). Used by the end-to-end checks below.
-- `GLOIRE_DEV_CMDS=/path/cmd.json` → the main process executes `{ "js": "...", "shot": "/out.png" }` so screens can be driven and captured from a terminal.
+- `GLOIRE_DRY_ROOT=/tmp/gloire-dry` → daemon and app use a fake system root (no sudo, no process killing).
+- `GLOIRE_DEV_CMDS=/path/cmd.json` → the main process executes `{ "js": "...", "wait": 500, "shot": "/out.png" }`, writes the script's string result to `cmd.json.done`, so screens can be driven and captured from a terminal. `window.__gloire` exposes the store.
 
 ```bash
-npm test             # 29 unit tests: blocklist, schedule rule, points, streak reducer
+npm test             # 79 unit tests: blocklist, schedule rule, points, streak reducer, calendar grid, plan reducer, blocked page view
+npm run typecheck
+python3 scripts/make-icon.py   # regenerates the app icon (pixel Napoleon on a post-it) → resources/icon.{png,svg,icns}
 ```
 
 ## Layout
 
 ```
-packages/core      pure TypeScript shared by everything: blocklist, schedule, points, events reducer, data
+packages/core      pure TypeScript shared by everything: blocklist, schedule, points, events reducer,
+                   calendar helpers, plan reducer (goals/milestones/adventures/habits/anti-habits), 2027 seed
 packages/daemon    root LaunchDaemon (esbuild → daemon.cjs)
 packages/watcher   user LaunchAgent (esbuild → watcher.cjs) + blocked.html
-apps/desktop       Electron + React + framer-motion, pixel-art UI
-scripts/           install-daemon.sh (run by the app with admin rights), uninstall.sh
+apps/desktop       Electron + React + framer-motion: the paper planning wall
+scripts/           install-daemon.sh (run by the app with admin rights), uninstall.sh, make-icon.py
 ```
