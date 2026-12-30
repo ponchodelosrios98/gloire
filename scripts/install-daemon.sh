@@ -89,9 +89,23 @@ cat > "${WATCHER_PLIST}" <<PLIST
 PLIST
 chown "${GUID}:${GGID}" "${WATCHER_PLIST}"; chmod 644 "${WATCHER_PLIST}"
 
-launchctl bootout "system/${DAEMON_LABEL}" 2>/dev/null || true
-launchctl bootstrap system "${DAEMON_PLIST}"
-launchctl bootout "gui/${GUID}/${WATCHER_LABEL}" 2>/dev/null || true
-launchctl bootstrap "gui/${GUID}" "${WATCHER_PLIST}" || true
+# (Re)load both services. `bootout` returns before launchd has finished tearing the old instance down,
+# and a `bootstrap` issued in that window fails with "5: Input/output error", so wait for the service to
+# vanish and retry the bootstrap a few times.
+reload_service() { # <domain> <label> <plist>
+  local domain="$1" label="$2" plist="$3" i err=""
+  launchctl bootout "${domain}/${label}" 2>/dev/null || true
+  for i in $(seq 1 20); do launchctl print "${domain}/${label}" >/dev/null 2>&1 || break; sleep 0.5; done
+  for i in 1 2 3 4 5 6; do
+    if err="$(launchctl bootstrap "${domain}" "${plist}" 2>&1)"; then return 0; fi
+    launchctl print "${domain}/${label}" >/dev/null 2>&1 && return 0 # it is there after all
+    sleep 1
+  done
+  echo "Could not load ${label}: ${err}"
+  return 1
+}
+reload_service system "${DAEMON_LABEL}" "${DAEMON_PLIST}"
+reload_service "gui/${GUID}" "${WATCHER_LABEL}" "${WATCHER_PLIST}" || true
 launchctl kickstart -k "system/${DAEMON_LABEL}" || true
+launchctl print "system/${DAEMON_LABEL}" >/dev/null 2>&1 || { echo "The daemon did not come up; check ${SYS}/daemon.log"; exit 1; }
 echo "GLOIRE guard installed."
