@@ -16,7 +16,7 @@ function Bar({ value, max, segs = 12, tone = 'gold' }: { value: number; max: num
 }
 
 export function Hud() {
-  const { state, status, services, plan } = useStore();
+  const { state, status, services, plan, filter, toggleFilter } = useStore();
   const now = useNow(60_000);
   const today = dayKey(now);
   const yr = yearRange(plan.year);
@@ -86,7 +86,18 @@ export function Hud() {
           {state.armistices > 0 && <div style={{ fontSize: 8, color: 'var(--cyan)', marginTop: 4 }}>SHIELD x{state.armistices}</div>}
         </div>
       </div>
-      <div />
+      {filter.desired ? (
+        <button
+          className={`badge dopa ${filter.penaltyMinutes > 0 ? 'pen' : ''}`}
+          onClick={() => void toggleFilter()}
+          title={filter.penaltyMinutes > 0 ? 'A blocked attempt forced the filter. No toggle until it lifts.' : 'Dopamine filter on · click or ⌃⌥⌘G to lift it'}
+        >
+          {filter.penaltyMinutes > 0 ? <span className="blink">▦ PENALTY</span> : `▦ ${filter.prefs.filter === 'gray' ? 'GRAY' : 'RED'}`}
+          <small>{filter.penaltyMinutes > 0 ? `${filter.penaltyMinutes}′ no escape` : 'click to lift'}</small>
+        </button>
+      ) : (
+        <div />
+      )}
       <div className={`badge ${!alive ? 'none' : blocked ? '' : onBreak ? 'furlough' : 'off'}`} title={status ? `Updated ${new Date(status.updatedAt).toLocaleTimeString()}` : 'Guard not installed'}>
         {!alive ? 'NO GUARD' : blocked ? <span className="blink">● BLOCK ON</span> : onBreak ? <span className="blink">✎ FURLOUGH</span> : 'REST'}
         <small>{!alive ? 'install in settings' : blocked ? `${until} left` : onBreak ? `post now · ${until} left` : `resumes in ${until}`}</small>

@@ -13,6 +13,8 @@ extraResources:
     to: services/watcher.cjs
   - from: ../../packages/watcher/assets/blocked.html
     to: services/blocked.html
+  - from: ../../packages/filter/dist/gloire-filter
+    to: services/gloire-filter
   - from: ../../scripts/install-daemon.sh
     to: services/install-daemon.sh
 mac:

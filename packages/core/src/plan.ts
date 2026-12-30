@@ -14,6 +14,8 @@ import {
   quarterOf,
   daysInMonth,
   makeDayKey,
+  weekOf,
+  monthRange,
   type Month,
   type Quarter,
   type AdventureSlot,
@@ -137,6 +139,8 @@ export interface PlanState {
   habits: PlanHabit[];
   antiHabits: PlanAntiHabit[];
   notes: PlanNote[];
+  /** weekly log (bitácora): Monday dayKey → free text, written from THE WEEK */
+  journal: Record<string, string>;
   /** reward ledger: ledgerKey → ISO ts. Survives resets, so every key pays once, ever. */
   rewarded: Record<string, string>;
   updatedAt: string;
@@ -188,7 +192,8 @@ export type PlanAction =
   | { type: 'note.update'; id: string; patch: Patch<PlanNote, 'title' | 'color'> }
   | { type: 'note.move'; id: string; start: string; end: string }
   | { type: 'note.toAdventure'; id: string; slot?: AdventureSlot }
-  | { type: 'note.delete'; id: string };
+  | { type: 'note.delete'; id: string }
+  | { type: 'week.setNote'; week: string; text: string };
 
 export type RewardKind = 'milestone_done' | 'goal_conquered' | 'adventure_done' | 'habit_checked' | 'antihabit_slip';
 
@@ -232,6 +237,7 @@ function clonePlan(p: PlanState): PlanState {
     habits: p.habits.map((h) => ({ ...h, checks: { ...h.checks } })),
     antiHabits: p.antiHabits.map((n) => ({ ...n, slips: n.slips.map((s) => ({ ...s })) })),
     notes: p.notes.map((n) => ({ ...n })),
+    journal: { ...(p.journal ?? {}) },
     rewarded: { ...p.rewarded },
   };
 }
@@ -711,6 +717,16 @@ export function applyPlanAction(plan: PlanState, action: PlanAction, now: Date, 
       break;
     }
 
+    // ---- weekly log
+    case 'week.setNote': {
+      assertDay(action.week, 'Week');
+      const key = weekOf(action.week)[0]!;
+      const text = typeof action.text === 'string' ? action.text.replace(/\r/g, '').trim().slice(0, 4000) : '';
+      if (text) p.journal[key] = text;
+      else delete p.journal[key];
+      break;
+    }
+
     // ---- calendar notes
     case 'note.add': {
       if (action.color !== undefined) assertColor(action.color);
@@ -806,6 +822,7 @@ export function blankPlan(year: number = DEFAULT_PLAN_YEAR, now: Date = new Date
     habits: [],
     antiHabits: [],
     notes: [],
+    journal: {},
     rewarded: {},
     updatedAt: now.toISOString(),
   };
@@ -863,6 +880,7 @@ export function validatePlan(p: unknown): p is PlanState {
     if (!isObj(n) || !uniq(n.id) || !isStr(n.title) || !isValidDayKey(n.start) || !isValidDayKey(n.end)) return false;
   }
   if (p.rewarded !== undefined && !isObj(p.rewarded)) return false;
+  if (p.journal !== undefined && !isObj(p.journal)) return false;
   return true;
 }
 
@@ -880,6 +898,7 @@ export function normalizePlan(p: PlanState): PlanState {
     habits: [],
     antiHabits: [],
     notes: [],
+    journal: isObj(p.journal) ? Object.fromEntries(Object.entries(p.journal).filter(([k, v]) => isValidDayKey(k) && isStr(v) && v.trim()).map(([k, v]) => [weekOf(k)[0]!, (v as string).trim()])) : {},
     rewarded: isObj(p.rewarded) ? { ...p.rewarded } : {},
     updatedAt: isStr(p.updatedAt) ? p.updatedAt : new Date().toISOString(),
   };
@@ -1036,4 +1055,109 @@ export function nextMilestone(p: PlanState, month: Month): PlanMilestone | null 
 export function nextAdventure(p: PlanState, today: string): PlanAdventure | null {
   const dated = p.adventures.filter((a) => !a.done && a.end && daysBetween(today, a.end) >= 0).sort((a, b) => daysBetween(b.start!, a.start!));
   return dated[0] ?? p.adventures.filter((a) => !a.done).sort((a, b) => a.slot - b.slot || a.order - b.order)[0] ?? null;
+}
+
+// ---------------------------------------------------------------- THE WEEK
+
+export interface WeekItem {
+  kind: 'goal' | 'milestone' | 'adventure' | 'note';
+  id: string;
+  title: string;
+  color: PostItColor;
+  done: boolean;
+  /** for spans (adventures, notes): does the span continue from before / after this day */
+  contFrom: boolean;
+  contTo: boolean;
+  /** campaign title for battles */
+  goalTitle?: string;
+}
+
+export interface WeekProgress {
+  /** habit check-ins made this week / possible so far (habits × days up to today) */
+  checks: number;
+  checksPossible: number;
+  battlesDone: number;
+  battlesTotal: number;
+  campaignsDone: number;
+  campaignsTotal: number;
+  adventuresDone: number;
+  adventuresTotal: number;
+  slips: number;
+}
+
+export interface WeekAgenda {
+  /** Monday dayKey */
+  key: string;
+  /** 1-based week number inside the plan year (weeks start on Monday; week 1 holds Jan 1) */
+  number: number;
+  days: string[];
+  items: Record<string, WeekItem[]>;
+  habits: PlanHabit[];
+  antiHabits: PlanAntiHabit[];
+  journal: string;
+  progress: WeekProgress;
+}
+
+/** The day a battle sits on: its pin, or the last day of its month. */
+export function milestoneDay(p: PlanState, m: PlanMilestone): string {
+  return m.day ?? monthRange(p.year, m.month).end;
+}
+
+export function weekNumber(year: number, key: string): number {
+  const first = weekOf(yearRange(year).start)[0]!;
+  return Math.floor(daysBetween(first, weekOf(key)[0]!) / 7) + 1;
+}
+
+/** Everything THE WEEK shows for the week containing `anchor`, with `today` deciding what counts as elapsed. */
+export function weekAgenda(p: PlanState, anchor: string, today: string): WeekAgenda {
+  const days = weekOf(anchor);
+  const key = days[0]!;
+  const end = days[6]!;
+  const inWeek = (d: string) => daysBetween(key, d) >= 0 && daysBetween(d, end) >= 0;
+  const items: Record<string, WeekItem[]> = Object.fromEntries(days.map((d) => [d, []]));
+  const push = (d: string, it: WeekItem) => items[d]?.push(it);
+  const span = (start: string, end2: string, make: (contFrom: boolean, contTo: boolean) => WeekItem) => {
+    for (const d of days) {
+      if (daysBetween(start, d) < 0 || daysBetween(d, end2) < 0) continue;
+      push(d, make(daysBetween(start, d) > 0, daysBetween(d, end2) > 0));
+    }
+  };
+  const goalById = new Map(p.goals.map((g) => [g.id, g]));
+  const campaigns = p.goals.filter((g) => g.day && inWeek(g.day));
+  for (const g of campaigns) push(g.day!, { kind: 'goal', id: g.id, title: g.title, color: goalColor(p, g), done: g.done, contFrom: false, contTo: false });
+  const battles = p.milestones.filter((m) => inWeek(milestoneDay(p, m)));
+  for (const m of battles.sort((a, b) => a.order - b.order)) {
+    const g = goalById.get(m.goalId);
+    push(milestoneDay(p, m), { kind: 'milestone', id: m.id, title: m.title, color: g ? goalColor(p, g) : 'green', done: m.done, contFrom: false, contTo: false, goalTitle: g?.title });
+  }
+  const adventures = p.adventures.filter((a) => a.start && a.end && daysBetween(a.start, end) >= 0 && daysBetween(key, a.end) >= 0);
+  for (const a of adventures) span(a.start!, a.end!, (contFrom, contTo) => ({ kind: 'adventure', id: a.id, title: a.title, color: a.color, done: a.done, contFrom, contTo }));
+  for (const n of p.notes) span(n.start, n.end, (contFrom, contTo) => ({ kind: 'note', id: n.id, title: n.title, color: n.color, done: false, contFrom, contTo }));
+
+  const quarters = new Set<Quarter>();
+  for (const d of days) if (splitDayKey(d).year === p.year) quarters.add(quarterOf(splitDayKey(d).month));
+  const habits = p.habits.filter((h) => quarters.has(h.quarter)).sort((a, b) => a.quarter - b.quarter || a.order - b.order);
+  const antiHabits = [...p.antiHabits].sort((a, b) => a.order - b.order);
+  const elapsed = days.filter((d) => daysBetween(d, today) >= 0 && splitDayKey(d).year === p.year);
+  const checks = habits.reduce((n, h) => n + days.filter((d) => !!h.checks[d]).length, 0);
+  return {
+    key,
+    number: weekNumber(p.year, key),
+    days,
+    items,
+    habits,
+    antiHabits,
+    journal: p.journal[key] ?? '',
+    progress: {
+      checks,
+      checksPossible: habits.length * elapsed.length,
+      battlesDone: battles.filter((m) => m.done).length,
+      battlesTotal: battles.length,
+      campaignsDone: campaigns.filter((g) => g.done).length,
+      campaignsTotal: campaigns.length,
+      adventuresDone: adventures.filter((a) => a.done).length,
+      adventuresTotal: adventures.length,
+      slips: antiHabits.reduce((n, a) => n + a.slips.filter((s) => inWeek(s.day)).length, 0),
+    },
+  };
 }

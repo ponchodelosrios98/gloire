@@ -9,6 +9,8 @@ export const SYSTEM_FILES = {
   daemonLog: `${SYSTEM_DIR}/daemon.log`,
   daemonBin: `${SYSTEM_DIR}/bin/daemon.cjs`,
   watcherBin: `${SYSTEM_DIR}/bin/watcher.cjs`,
+  /** native helper that drives the macOS Color Filters (dopamine filter) */
+  filterBin: `${SYSTEM_DIR}/bin/gloire-filter`,
   version: `${SYSTEM_DIR}/version`,
 } as const;
 
@@ -30,6 +32,10 @@ export function userFiles(home: string) {
     /** eventos del watcher (usuario) que el daemon consolida en events.jsonl */
     watcherEvents: `${dir}/watcher.events.jsonl`,
     watcherLog: `${dir}/watcher.log`,
+    /** dopamine filter: app → watcher prefs, watcher → app state, snapshot of the user's own Color Filters */
+    filter: `${dir}/filter.json`,
+    filterState: `${dir}/filter.state.json`,
+    filterPrevious: `${dir}/filter.previous.json`,
     watcherPlist: `${home}/Library/LaunchAgents/${WATCHER_LABEL}.plist`,
   } as const;
 }

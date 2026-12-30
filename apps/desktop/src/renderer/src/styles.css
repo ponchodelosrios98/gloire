@@ -98,6 +98,11 @@ svg { shape-rendering: crispEdges; }
 .hud .badge.furlough { background: var(--gold-2); color: var(--line); text-shadow: 2px 2px 0 var(--gold); }
 .hud .badge.none { background: var(--night-3); }
 .hud .badge small { display: block; font-size: 8px; margin-top: 6px; color: rgba(255,255,255,.85); text-shadow: none; }
+.hud button.badge { font: inherit; cursor: pointer; text-align: left; border: 0; }
+.hud .badge.dopa { background: #4a4a52; justify-self: end; padding: 8px 10px; white-space: nowrap; font-size: 9px; }
+.hud .badge.dopa small { font-size: 7px; margin-top: 4px; }
+.hud .badge.dopa.pen { background: var(--red); cursor: not-allowed; }
+.switch:disabled { opacity: .55; cursor: not-allowed; }
 .blink { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 

@@ -11,10 +11,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { matchUrl, SYSTEM_FILES, userFiles, validatePlan, normalizePlan, normalizeGameState, buildBlockedView, dayKey, type DaemonStatus, type GameState } from '@gloire/core';
+import { FilterController } from './filter.js';
 
 const HOME = process.env.GLOIRE_HOME ?? process.env.HOME ?? '';
+/** Dev: GLOIRE_DRY_ROOT prefixes the system paths (like the daemon and the app) and keeps the real display untouched. */
+const DRY = process.env.GLOIRE_DRY_ROOT ?? '';
 const TICK_MS = 2_000;
-const uf = userFiles(HOME);
+const uf = userFiles(DRY ? `${DRY}${HOME}` : HOME);
+const STATUS_FILE = `${DRY}${SYSTEM_FILES.status}`;
 const TEMPLATE = `${path.dirname(SYSTEM_FILES.watcherBin)}/blocked.html`;
 const RENDERED = `${uf.dir}/blocked.html`;
 const DATA_TAG = /<script id="gloire-data" type="application\/json">[\s\S]*?<\/script>/;
@@ -96,11 +100,12 @@ function recordAttempt(url: string, rule: string | undefined) {
   };
   fs.mkdirSync(uf.dir, { recursive: true });
   fs.appendFileSync(uf.watcherEvents, JSON.stringify(ev) + '\n');
+  filter.penalty(new Date());
 }
 
 function readStatus(): DaemonStatus | null {
   try {
-    return JSON.parse(fs.readFileSync(SYSTEM_FILES.status, 'utf8')) as DaemonStatus;
+    return JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')) as DaemonStatus;
   } catch {
     return null;
   }
@@ -163,9 +168,30 @@ function blockedPageUrl(): string {
   }
 }
 
+/**
+ * Dopamine filter (system-wide grayscale / red tint). The watcher owns it because it is always alive in
+ * the GUI session and it is the process that sees the attempts that trigger the penalty.
+ */
+const filter = new FilterController({
+  helperBin: process.env.GLOIRE_FILTER_BIN ?? SYSTEM_FILES.filterBin,
+  prefsFile: uf.filter,
+  stateFile: uf.filterState,
+  previousFile: uf.filterPrevious,
+  real: process.env.GLOIRE_FILTER_REAL === '1' || !DRY,
+  log,
+});
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
+  process.on(sig, () => {
+    filter.shutdown();
+    process.exit(0);
+  });
+}
+process.on('exit', () => filter.shutdown());
+
 function tick() {
   heartbeat();
   const status = readStatus();
+  filter.tick(new Date());
   if (!status || !status.blocked) return;
   const tabs = listTabs();
   if (tabs.length === 0) return;

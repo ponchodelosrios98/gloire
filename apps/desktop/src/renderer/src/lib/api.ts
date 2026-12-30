@@ -1,15 +1,25 @@
-import type { GameState, DaemonStatus, Schedule, PlanState, PlanAction, PlanDispatchResult } from '@gloire/core';
+import type { GameState, DaemonStatus, Schedule, PlanState, PlanAction, PlanDispatchResult, FilterPrefs, FilterState, FilterKind } from '@gloire/core';
 
 export interface Services {
   installed: boolean;
   daemonAlive: boolean;
   watcherAlive: boolean;
 }
+/** Dopamine filter as the main process sees it (prefs from the app, state from the watcher). */
+export interface FilterSnapshot {
+  prefs: FilterPrefs;
+  state: FilterState;
+  desired: FilterKind | null;
+  helperInstalled: boolean;
+  penaltyMinutes: number;
+}
+export type FilterToggleResult = { ok: true; snapshot: FilterSnapshot } | { ok: false; reason: 'penalty' | 'helper'; minutesLeft: number; snapshot: FilterSnapshot };
 export interface Snapshot {
   state: GameState;
   status: DaemonStatus | null;
   services: Services;
   plan: PlanState;
+  filter: FilterSnapshot;
 }
 export interface ScheduleInfo {
   current: Schedule;
@@ -31,6 +41,9 @@ interface GloireApi {
   dispatchPlan(action: PlanAction): Promise<PlanDispatchResult>;
   exportPlan(): Promise<{ ok: boolean; message: string }>;
   importPlan(): Promise<{ ok: boolean; message: string }>;
+  getFilter(): Promise<FilterSnapshot>;
+  setFilter(patch: Partial<Pick<FilterPrefs, 'filter' | 'manual'>>): Promise<FilterSnapshot>;
+  toggleFilter(): Promise<FilterToggleResult>;
   onUpdate(cb: (s: Snapshot) => void): () => void;
 }
 

@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { GameState, DaemonStatus, PlanState, PlanAction } from '@gloire/core';
-import { initialState, applyPlanAction, blankPlan, nextTerritory, PlanError } from '@gloire/core';
-import { api, type Services } from './api';
+import type { GameState, DaemonStatus, PlanState, PlanAction, FilterPrefs } from '@gloire/core';
+import { initialState, applyPlanAction, blankPlan, nextTerritory, PlanError, DEFAULT_FILTER_PREFS, blankFilterState, FILTER_LABEL } from '@gloire/core';
+import { api, type Services, type FilterSnapshot } from './api';
 import { sfx } from './sfx';
 
-export type View = 'year' | 'warroom' | 'drills' | 'journal' | 'reglages';
+export type View = 'year' | 'week' | 'warroom' | 'drills' | 'journal' | 'reglages';
 
 /** Full-screen celebration when a goal is struck off the wall. */
 export interface Reward {
@@ -23,6 +23,7 @@ interface Store {
   status: DaemonStatus | null;
   services: Services;
   plan: PlanState;
+  filter: FilterSnapshot;
   /** >0 while a plan dispatch is in flight: a stale broadcast must not undo the optimistic update */
   planPending: number;
   view: View;
@@ -37,6 +38,9 @@ interface Store {
   refresh(): Promise<void>;
   /** Applies a planning-wall action optimistically, then through the main process. Resolves false when rejected. */
   dispatchPlan(action: PlanAction): Promise<boolean>;
+  /** Dopamine filter: flip the manual switch (refused with a toast while a penalty runs). */
+  toggleFilter(): Promise<void>;
+  setFilter(patch: Partial<Pick<FilterPrefs, 'filter' | 'manual'>>): Promise<void>;
 }
 
 let toastId = 0;
@@ -56,6 +60,7 @@ export const useStore = create<Store>((set, get) => ({
   status: null,
   services: { installed: false, daemonAlive: false, watcherAlive: false },
   plan: blankPlan(),
+  filter: { prefs: DEFAULT_FILTER_PREFS, state: blankFilterState(), desired: null, helperInstalled: false, penaltyMinutes: 0 },
   planPending: 0,
   view: 'year',
   onboarded: localStorage.getItem('gloire.onboarded') === '1',
@@ -80,6 +85,21 @@ export const useStore = create<Store>((set, get) => ({
         if (ev.type === 'streak_lost') get().toast(`RETREAT FROM RUSSIA: ${ev.previous}-day streak lost.`, true);
       }
     });
+  },
+  async toggleFilter() {
+    const r = await api.toggleFilter();
+    set({ filter: r.snapshot });
+    if (!r.ok) {
+      get().toast(r.reason === 'penalty' ? `Napoleon does not forgive: ${r.minutesLeft} min left.` : 'Filter helper missing: Reinstall / update in Settings.', true);
+      sfx.penalty();
+      return;
+    }
+    sfx.click();
+    get().toast(r.snapshot.desired ? `Dopamine filter on · ${FILTER_LABEL[r.snapshot.prefs.filter]}` : 'Dopamine filter off. Colours are back.');
+  },
+  async setFilter(patch) {
+    const snap = await api.setFilter(patch);
+    set({ filter: snap });
   },
   setView: (view) => set({ view }),
   finishOnboarding() {

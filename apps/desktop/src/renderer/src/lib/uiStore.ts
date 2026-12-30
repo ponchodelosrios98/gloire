@@ -16,6 +16,9 @@ interface UiStore {
   /** months drawn tall on THE YEAR; null = just the current month (click a month name to toggle) */
   bigMonths: number[] | null;
   toggleMonth(month: number, current: number): void;
+  /** any dayKey inside the week THE WEEK shows; null = the current week */
+  weekAnchor: string | null;
+  setWeekAnchor(key: string | null): void;
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -26,6 +29,8 @@ export const useUi = create<UiStore>((set) => ({
   dndOver: null,
   dragKind: null,
   setDnd: (dragKind, dndOver) => set({ dragKind, dndOver }),
+  weekAnchor: null,
+  setWeekAnchor: (weekAnchor) => set({ weekAnchor }),
   bigMonths: null,
   toggleMonth: (month, current) =>
     set((s) => {

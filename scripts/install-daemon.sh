@@ -11,7 +11,7 @@ DAEMON_PLIST="/Library/LaunchDaemons/${DAEMON_LABEL}.plist"
 WATCHER_PLIST="${GHOME}/Library/LaunchAgents/${WATCHER_LABEL}.plist"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Debe correr como root"; exit 1; fi
-for f in daemon.cjs watcher.cjs blocked.html; do
+for f in daemon.cjs watcher.cjs blocked.html gloire-filter; do
   [ -f "${SRC_DIR}/${f}" ] || { echo "Falta ${SRC_DIR}/${f}"; exit 1; }
 done
 [ -x "$NODE_BIN" ] || { echo "Node no ejecutable: $NODE_BIN"; exit 1; }
@@ -20,13 +20,19 @@ mkdir -p "${SYS}/bin" "${SYS}/inbox" "${GHOME}/Library/LaunchAgents" "${GHOME}/L
 cp "${SRC_DIR}/daemon.cjs" "${SYS}/bin/daemon.cjs"
 cp "${SRC_DIR}/watcher.cjs" "${SYS}/bin/watcher.cjs"
 cp "${SRC_DIR}/blocked.html" "${SYS}/bin/blocked.html"
+cp "${SRC_DIR}/gloire-filter" "${SYS}/bin/gloire-filter"
 chown -R root:wheel "${SYS}"
 chmod 755 "${SYS}" "${SYS}/bin"
 chmod 644 "${SYS}/bin/"*
+# The dopamine-filter helper is a native binary: executable, no quarantine flag (a DMG download would
+# otherwise get it killed by Gatekeeper) and an ad-hoc signature, mandatory on Apple Silicon.
+chmod 755 "${SYS}/bin/gloire-filter"
+xattr -c "${SYS}/bin/gloire-filter" 2>/dev/null || true
+codesign --force --sign - "${SYS}/bin/gloire-filter" 2>/dev/null || true
 chown "${GUID}:${GGID}" "${SYS}/inbox"
 chmod 755 "${SYS}/inbox"
 chown -R "${GUID}:${GGID}" "${GHOME}/Library/Application Support/Gloire"
-echo "0.1.0" > "${SYS}/version"
+echo "0.2.0" > "${SYS}/version"
 
 cat > "${DAEMON_PLIST}" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

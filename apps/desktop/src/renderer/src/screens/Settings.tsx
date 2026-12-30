@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_SCHEDULE, isTighterOrEqual, validateSchedule, BREAK_MINUTES, MAX_BREAKS, type Schedule } from '@gloire/core';
+import { DEFAULT_SCHEDULE, isTighterOrEqual, validateSchedule, BREAK_MINUTES, MAX_BREAKS, PENALTY_MINUTES, type Schedule } from '@gloire/core';
 import { api, type ScheduleInfo } from '../lib/api';
 import { useStore } from '../lib/store';
 import { Panel } from '../components/Panel';
@@ -8,7 +8,7 @@ import { sfx, setSound, soundEnabled } from '../lib/sfx';
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export function Settings() {
-  const { status, services, toast, refresh, version, plan, dispatchPlan } = useStore();
+  const { status, services, toast, refresh, version, plan, dispatchPlan, filter, toggleFilter, setFilter } = useStore();
   const [info, setInfo] = useState<ScheduleInfo | null>(null);
   const [draft, setDraft] = useState<Schedule>(DEFAULT_SCHEDULE);
   const [sound, setSoundState] = useState(soundEnabled());
@@ -37,6 +37,8 @@ export function Settings() {
   const err = validateSchedule(draft);
   const tighter = !err && isTighterOrEqual(draft, current);
   const kill = status?.killBypassBrowsers ?? true;
+  const filterOn = filter.desired !== null;
+  const penalty = filter.penaltyMinutes > 0;
 
   async function save() {
     if (err) return toast(err, true);
@@ -210,6 +212,39 @@ export function Settings() {
                 <i />
               </button>
             </div>
+          </Panel>
+
+          <Panel title="Dopamine filter" sub="WHOLE-MAC COLOR FILTER">
+            <div className="toggle">
+              <div>
+                <div>Filter the whole screen</div>
+                <div className="d">The iPhone Color Filters trick, for the Mac. ⌃⌥⌘G toggles it from anywhere, the tray and the top bar too.</div>
+              </div>
+              <button className={`switch ${filterOn ? 'on' : ''}`} onClick={() => void toggleFilter()} disabled={penalty} title={penalty ? `Penalty · ${filter.penaltyMinutes} min left` : filterOn ? 'Turn off' : 'Turn on'}>
+                <i />
+              </button>
+            </div>
+            <div className="field">
+              <label>FILTER</label>
+              <div className="row">
+                <button className={`btn ${filter.prefs.filter === 'gray' ? 'blue' : 'gray'}`} onClick={() => void setFilter({ filter: 'gray' })}>
+                  ▦ Grayscale
+                </button>
+                <button className={`btn ${filter.prefs.filter === 'red' ? 'red' : 'gray'}`} onClick={() => void setFilter({ filter: 'red' })}>
+                  ● Red tint
+                </button>
+              </div>
+            </div>
+            <div className={`notice ${penalty ? 'warn' : ''}`}>
+              {penalty
+                ? `PENALTY · ${filter.penaltyMinutes} min left. A blocked attempt forced the filter; the switch is locked until it lifts by itself.`
+                : `Manual only: GLOIRE never turns it on by schedule. But every blocked attempt during block hours forces it for ${PENALTY_MINUTES} minutes, no toggle allowed.`}
+            </div>
+            {!filter.helperInstalled && <div className="notice warn">Filter helper not installed yet. Run Reinstall / update in Services below.</div>}
+            {filter.helperInstalled && filter.state.helper === 'error' && (
+              <div className="notice warn">Helper error: {filter.state.lastError ?? 'unknown'}. Manual escape: System Settings → Accessibility → Display → Color filters.</div>
+            )}
+            {filter.helperInstalled && !services.watcherAlive && <div className="notice warn">The tab watcher is not running, so penalties cannot be enforced right now.</div>}
           </Panel>
 
           <Panel title="Services" sub="DAEMON & WATCHER">

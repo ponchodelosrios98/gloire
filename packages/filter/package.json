@@ -1,0 +1,9 @@
+{
+  "name": "@gloire/filter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "gloire-filter: tiny helper that drives the macOS Color Filters (grayscale / red tint) for the dopamine filter",
+  "scripts": {
+    "build": "mkdir -p dist && clang -O2 -Wall -mmacosx-version-min=14.0 -framework CoreFoundation -o dist/gloire-filter src/filter.c && codesign --force --sign - dist/gloire-filter"
+  }
+}

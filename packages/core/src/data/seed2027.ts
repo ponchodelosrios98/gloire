@@ -63,6 +63,7 @@ export function seedPlan(year = 2027, now: Date = new Date()): PlanState {
       anti('n-3', 'Quiero siempre estar de buen humor en el trabajo, si bien sé que tengo que ser duro a veces, no quiero quejarme de problemas en los que yo mismo me metí. (Business are problems)', 2),
     ],
     notes: [],
+    journal: {},
     rewarded: {},
     updatedAt: now.toISOString(),
   };

@@ -287,3 +287,50 @@ describe('paper colours', () => {
     expect(n.goals[0]!.color).toBe(GOAL_PALETTE[0]);
   });
 });
+
+describe('THE WEEK', () => {
+  it('collects campaigns, battles, adventures and notes of the week and counts progress', async () => {
+    const { blankPlan, applyPlanAction, weekAgenda, weekNumber } = await import('../src/plan.js');
+    const now = new Date('2027-03-17T12:00:00Z'); // Wednesday
+    let plan = blankPlan(2027, now);
+    const run = (a: Parameters<typeof applyPlanAction>[1]) => (plan = applyPlanAction(plan, a, now).plan);
+    run({ type: 'goal.add', id: 'g1', categoryId: 'cat-handle', quarter: 1, title: 'Ship v2', day: '2027-03-19' });
+    run({ type: 'milestone.add', id: 'm1', goalId: 'g1', month: 3, title: 'Beta out', day: '2027-03-16' });
+    run({ type: 'milestone.add', id: 'm2', goalId: 'g1', month: 3, title: 'Launch post' }); // unpinned → Mar 31, not this week
+    run({ type: 'adventure.add', id: 'a1', title: 'Cabo', slot: 1, start: '2027-03-13', end: '2027-03-16' });
+    run({ type: 'note.add', id: 'n1', title: 'Taxes', start: '2027-03-21', end: '2027-03-23' });
+    run({ type: 'habit.add', id: 'h1', title: 'Run', quarter: 1 });
+    run({ type: 'habit.add', id: 'h2', title: 'Read', quarter: 1 });
+    run({ type: 'habit.check', id: 'h1', day: '2027-03-15', checked: true });
+    run({ type: 'habit.check', id: 'h1', day: '2027-03-17', checked: true });
+    run({ type: 'milestone.setDone', id: 'm1', done: true });
+    const w = weekAgenda(plan, '2027-03-17', '2027-03-17');
+    expect(w.key).toBe('2027-03-15');
+    expect(w.number).toBe(12);
+    expect(weekNumber(2027, '2027-01-01')).toBe(1);
+    expect(w.items['2027-03-19']!.map((i) => i.kind)).toEqual(['goal']);
+    expect(w.items['2027-03-16']!.map((i) => `${i.kind}:${i.id}`)).toEqual(['milestone:m1', 'adventure:a1']);
+    expect(w.items['2027-03-15']![0]).toMatchObject({ kind: 'adventure', contFrom: true, contTo: true });
+    expect(w.items['2027-03-16']![1]).toMatchObject({ kind: 'adventure', contFrom: true, contTo: false });
+    expect(w.items['2027-03-21']![0]).toMatchObject({ kind: 'note', contFrom: false, contTo: true });
+    expect(w.items['2027-03-18']).toEqual([]);
+    expect(w.habits.map((h) => h.id)).toEqual(['h1', 'h2']);
+    expect(w.progress).toMatchObject({ checks: 2, checksPossible: 6, battlesDone: 1, battlesTotal: 1, campaignsDone: 0, campaignsTotal: 1, adventuresDone: 0, adventuresTotal: 1, slips: 0 });
+  });
+
+  it('keeps a journal per week, keyed by Monday, and normalizes it', async () => {
+    const { blankPlan, applyPlanAction, normalizePlan, weekAgenda } = await import('../src/plan.js');
+    const now = new Date('2027-03-17T12:00:00Z');
+    let plan = blankPlan(2027, now);
+    plan = applyPlanAction(plan, { type: 'week.setNote', week: '2027-03-19', text: '  Good week.  ' }, now).plan;
+    expect(plan.journal).toEqual({ '2027-03-15': 'Good week.' });
+    expect(weekAgenda(plan, '2027-03-15', '2027-03-17').journal).toBe('Good week.');
+    plan = applyPlanAction(plan, { type: 'week.setNote', week: '2027-03-15', text: '' }, now).plan;
+    expect(plan.journal).toEqual({});
+    const legacy = { ...plan, journal: { '2027-03-18': ' x ', bad: 'y', '2027-03-22': '' } } as typeof plan;
+    expect(normalizePlan(legacy).journal).toEqual({ '2027-03-15': 'x' });
+    const noJournal = { ...plan } as Partial<typeof plan>;
+    delete noJournal.journal;
+    expect(normalizePlan(noJournal as typeof plan).journal).toEqual({});
+  });
+});

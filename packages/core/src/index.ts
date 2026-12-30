@@ -12,3 +12,4 @@ export * from './calendar.js';
 export * from './plan.js';
 export * from './data/seed2027.js';
 export * from './blockedView.js';
+export * from './filter.js';

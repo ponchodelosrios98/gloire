@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain, shell, Tray, nativeImage, Menu, Notification, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, Tray, nativeImage, Menu, Notification, dialog, globalShortcut } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { DEFAULT_SCHEDULE, type Schedule, type GameEvent, type PlanAction } from '@gloire/core';
+import { DEFAULT_SCHEDULE, FILTER_LABEL, penaltyActive, type Schedule, type GameEvent, type PlanAction, type FilterPrefs } from '@gloire/core';
 import { installServices, servicesInstalled, readStatus, writeInbox, readInbox } from './services.js';
 import * as game from './game.js';
 import * as planStore from './plan.js';
+import { filterSnapshot, setFilterPrefs, toggleFilter } from './filter.js';
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -50,18 +51,61 @@ function trayIcon(): Electron.NativeImage {
   return resized;
 }
 
+const FILTER_SHORTCUT = 'Control+Alt+Command+G';
+
+function buildTrayMenu(): Electron.Menu {
+  const f = filterSnapshot();
+  const now = new Date();
+  const penalty = penaltyActive(f.state, now);
+  const label = !f.helperInstalled
+    ? 'Dopamine filter · helper missing, reinstall'
+    : penalty
+      ? `Dopamine filter · penalty ${f.penaltyMinutes} min`
+      : `Dopamine filter · ${FILTER_LABEL[f.prefs.filter]}`;
+  return Menu.buildFromTemplate([
+    { label: 'Open GLOIRE', click: () => (win ? win.show() : createWindow()) },
+    { type: 'separator' },
+    { label, type: 'checkbox', checked: f.desired !== null, enabled: f.helperInstalled && !penalty, accelerator: FILTER_SHORTCUT, click: () => doToggleFilter() },
+    { type: 'separator' },
+    { label: 'Quit', role: 'quit' },
+  ]);
+}
+
 function updateTray() {
   if (!tray) return;
   const s = game.getState();
   const status = readStatus();
-  tray.setTitle(`${s.streak}🔥 ${s.gloire}`);
-  tray.setToolTip(`GLOIRE — ${s.streak}-day streak · ${s.gloire} gloire · ${status?.blocked ? 'BLOCK ON' : 'REST'}`);
+  const f = filterSnapshot();
+  tray.setTitle(`${s.streak}🔥 ${s.gloire}${f.desired ? ' ▦' : ''}`);
+  tray.setToolTip(`GLOIRE — ${s.streak}-day streak · ${s.gloire} gloire · ${status?.blocked ? 'BLOCK ON' : 'REST'}${f.desired ? ` · filter ${FILTER_LABEL[f.prefs.filter].toLowerCase()}` : ''}`);
+  tray.setContextMenu(buildTrayMenu());
+}
+
+function snapshot() {
+  return { state: game.getState(), status: readStatus(), services: servicesInstalled(), plan: planStore.getPlan(), filter: filterSnapshot() };
 }
 
 function broadcast() {
-  const payload = { state: game.getState(), status: readStatus(), services: servicesInstalled(), plan: planStore.getPlan() };
-  win?.webContents.send('gloire:update', payload);
+  win?.webContents.send('gloire:update', snapshot());
   updateTray();
+}
+
+/** Tray checkbox, ⌃⌥⌘G and the HUD all land here. */
+function doToggleFilter() {
+  const r = toggleFilter();
+  if (Notification.isSupported()) {
+    const title = r.ok
+      ? r.snapshot.desired
+        ? `Dopamine filter on · ${FILTER_LABEL[r.snapshot.prefs.filter]}`
+        : 'Dopamine filter off'
+      : r.reason === 'penalty'
+        ? `Napoleon does not forgive · ${r.minutesLeft} min left`
+        : 'Dopamine filter helper missing';
+    const body = r.ok ? (r.snapshot.desired ? 'Colours off, dopamine down. ⌃⌥⌘G to lift it.' : 'Colours are back.') : r.reason === 'penalty' ? 'A blocked attempt forced the filter. It lifts by itself.' : 'Settings → Services → Reinstall / update.';
+    new Notification({ title, body, silent: true }).show();
+  }
+  broadcast();
+  return r;
 }
 
 function notifyNewEvents(before: GameEvent[], after: GameEvent[]) {
@@ -92,13 +136,8 @@ app.whenReady().then(() => {
   }
   createWindow();
   tray = new Tray(trayIcon());
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Open GLOIRE', click: () => (win ? win.show() : createWindow()) },
-      { type: 'separator' },
-      { label: 'Quit', role: 'quit' },
-    ]),
-  );
+  tray.setContextMenu(buildTrayMenu());
+  if (!globalShortcut.register(FILTER_SHORTCUT, () => doToggleFilter())) console.warn(`[gloire] could not register ${FILTER_SHORTCUT}`);
   // Primero aplicamos lo que pasó con la app cerrada (horas limpias del daemon), luego evaluamos el streak.
   game.syncExternalEvents();
   game.runStreakCheck();
@@ -143,10 +182,19 @@ function devHarness() {
 app.on('window-all-closed', () => {
   // seguimos vivos en el tray
 });
+app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ---------- IPC ----------
 ipcMain.handle('app:info', () => ({ fastTimer: FAST_TIMER, version: app.getVersion(), platform: process.platform }));
-ipcMain.handle('snapshot', () => ({ state: game.getState(), status: readStatus(), services: servicesInstalled(), plan: planStore.getPlan() }));
+ipcMain.handle('snapshot', () => snapshot());
+// ---------- dopamine filter ----------
+ipcMain.handle('filter:get', () => filterSnapshot());
+ipcMain.handle('filter:set', (_e, patch: Partial<Pick<FilterPrefs, 'filter' | 'manual'>>) => {
+  const snap = setFilterPrefs(patch);
+  broadcast();
+  return snap;
+});
+ipcMain.handle('filter:toggle', () => doToggleFilter());
 // ---------- planning wall ----------
 ipcMain.handle('plan:get', () => planStore.getPlan());
 ipcMain.handle('plan:dispatch', (_e, action: PlanAction) => {

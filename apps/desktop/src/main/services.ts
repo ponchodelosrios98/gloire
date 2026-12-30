@@ -14,7 +14,7 @@ export const SYS = Object.fromEntries(Object.entries(SYSTEM_FILES).map(([k, v]) 
 const DAEMON_PLIST_PATH = `${DRY}${DAEMON_PLIST}`;
 export const INBOX_DIR = `${path.dirname(SYS.status)}/inbox`;
 
-/** Carpeta con daemon.cjs, watcher.cjs, blocked.html e install-daemon.sh. */
+/** Carpeta con daemon.cjs, watcher.cjs, blocked.html, gloire-filter e install-daemon.sh. */
 export function servicesSourceDir(): string {
   if (app.isPackaged) return path.join(process.resourcesPath, 'services');
   const root = path.resolve(__dirname, '../../../..');
@@ -25,8 +25,13 @@ export function servicesSourceDir(): string {
     'watcher.cjs': path.join(root, 'packages/watcher/dist/watcher.cjs'),
     'blocked.html': path.join(root, 'packages/watcher/assets/blocked.html'),
     'install-daemon.sh': path.join(root, 'scripts/install-daemon.sh'),
+    'gloire-filter': path.join(root, 'packages/filter/dist/gloire-filter'),
   };
-  for (const [name, src] of Object.entries(map)) fs.copyFileSync(src, path.join(staged, name));
+  for (const [name, src] of Object.entries(map)) {
+    if (name === 'gloire-filter' && !fs.existsSync(src)) continue; // optional in dev until `npm run build:filter`
+    fs.copyFileSync(src, path.join(staged, name));
+    if (name === 'gloire-filter') fs.chmodSync(path.join(staged, name), 0o755);
+  }
   return staged;
 }
 
