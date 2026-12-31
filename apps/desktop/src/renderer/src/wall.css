@@ -390,3 +390,17 @@ body.is-dragging * { cursor: grabbing !important; }
 .week-journal textarea { width: 100%; min-height: 220px; resize: vertical; background: repeating-linear-gradient(transparent 0 25px, rgba(47, 111, 214, 0.18) 25px 26px) 0 6px / 100% 26px; border: 0; outline: 0; font-family: var(--hand); font-size: 17px; line-height: 26px; color: var(--ink); padding: 0 4px; }
 .week-journal textarea::placeholder { color: rgba(42, 38, 34, 0.4); }
 .wk-foot { font-family: var(--px); font-size: 6px; color: var(--pencil); }
+.wday-add { margin-top: auto; align-self: flex-start; width: 26px; height: 26px; font: 14px var(--px); color: var(--pencil); background: transparent; box-shadow: inset 0 0 0 2px rgba(42, 38, 34, 0.25); cursor: pointer; opacity: 0.45; }
+.wday:hover .wday-add, .wday.today .wday-add { opacity: 1; }
+.wday-add:hover { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.dayadd { display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--paper); box-shadow: 0 0 0 2px var(--ink), 2px 2px 0 rgba(0, 0, 0, 0.25); }
+.dayadd-kinds { display: flex; gap: 3px; }
+.dayadd-kinds button { flex: 1; height: 24px; font-size: 13px; background: rgba(0, 0, 0, 0.05); cursor: pointer; }
+.dayadd-kinds button.on { background: var(--pi-yellow); box-shadow: inset 0 0 0 2px var(--ink); }
+.dayadd-kinds button.x { flex: 0 0 22px; font: 12px var(--px); color: var(--pencil); background: transparent; }
+.dayadd select, .dayadd input { width: 100%; font-family: var(--hand); font-size: 14px; color: var(--ink); background: white; border: 0; box-shadow: inset 0 0 0 2px rgba(42, 38, 34, 0.35); padding: 3px 6px; outline: 0; }
+.dayadd input:focus { box-shadow: inset 0 0 0 2px var(--poster-blue); }
+.wk-quick { font-family: var(--hand); font-size: 15px; color: var(--ink); background: transparent; border: 0; border-bottom: 2px dashed rgba(42, 38, 34, 0.35); padding: 4px 8px; outline: 0; width: 100%; max-width: 420px; }
+.wk-quick::placeholder { color: rgba(42, 38, 34, 0.5); }
+.wk-quick:focus { border-bottom-color: var(--poster-blue); }
+.wk-quick.red:focus { border-bottom-color: var(--pi-red); }

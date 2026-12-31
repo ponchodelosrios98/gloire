@@ -10,16 +10,21 @@ import {
   WEEKDAY_INITIALS,
   addDays,
   anchorDay,
+  categoriesSorted,
   dayKey,
   daysBetween,
   daysClean,
   habitStreak,
   newId,
+  quarterOf,
+  slotForDay,
   splitDayKey,
   weekAgenda,
   weekOf,
   weekdayOf,
+  type PlanAction,
   type PlanState,
+  type Quarter,
   type WeekItem,
 } from '@gloire/core';
 import { useStore } from '../lib/store';
@@ -52,6 +57,12 @@ export function Week() {
   const range = `${fmt(first)} – ${fmt(last)} ${y1 === y2 ? y1 : `${y1}/${y2}`}`;
   const inYear = y1 === plan.year || y2 === plan.year;
   const p = w.progress;
+  const [adding, setAdding] = useState<string | null>(null);
+  /** quarter the drills grid adds habits to: the week's Monday, or the first day inside the plan year */
+  const drillQuarter: Quarter | null = (() => {
+    const d = w.days.find((x) => splitDayKey(x).year === plan.year);
+    return d ? quarterOf(splitDayKey(d).month) : null;
+  })();
 
   function toggle(it: WeekItem) {
     sfx.click();
@@ -101,7 +112,7 @@ export function Week() {
                 {isToday && <Napoleon mode="idle" size={3} className="wday-nap" />}
               </div>
               <div className="wday-items">
-                {items.length === 0 && <div className="wday-empty">{isToday ? 'nothing due · go train' : '—'}</div>}
+                {items.length === 0 && adding !== d && <div className="wday-empty">{isToday ? 'nothing due · go train' : '—'}</div>}
                 {items.map((it) => (
                   <button
                     key={`${it.kind}-${it.id}`}
@@ -125,6 +136,14 @@ export function Week() {
                     </span>
                   </button>
                 ))}
+                {splitDayKey(d).year === plan.year &&
+                  (adding === d ? (
+                    <DayAdd plan={plan} day={d} onClose={() => setAdding(null)} />
+                  ) : (
+                    <button type="button" className="wday-add" onClick={() => setAdding(d)} title="Add a battle, campaign, adventure or note on this day">
+                      +
+                    </button>
+                  ))}
               </div>
             </div>
           );
@@ -137,7 +156,7 @@ export function Week() {
             {px('DRILLS')} <span>winning habits · one check a day</span>
           </div>
           {!inYear && <div className="wday-empty">This week is outside {plan.year}: no drills to check.</div>}
-          {inYear && w.habits.length === 0 && <div className="wday-empty">No habits this quarter yet. Add them in DRILLS.</div>}
+          {inYear && w.habits.length === 0 && <div className="wday-empty">No habits this quarter yet. Add one below; it shows up in DRILLS too.</div>}
           {w.habits.length > 0 && (
             <div className="wk-grid" style={{ gridTemplateColumns: `minmax(140px, 1fr) repeat(7, 34px) 44px` }}>
               <div />
@@ -176,7 +195,10 @@ export function Week() {
               })}
             </div>
           )}
-          {w.antiHabits.length > 0 && inYear && (
+          {drillQuarter !== null && (
+            <QuickRow placeholder={`+ drill for Q${drillQuarter} (Enter)`} onAdd={(title) => dispatchPlan({ type: 'habit.add', id: newId(), title, quarter: drillQuarter })} />
+          )}
+          {inYear && (
             <>
               <div className="wk-title red">
                 {px('NOT TO-DO')} <span>click a day to confess a slip · click again to take it back</span>
@@ -211,6 +233,7 @@ export function Week() {
                   </HabitRow>
                 ))}
               </div>
+              <QuickRow placeholder="+ NOT to-do (Enter)" onAdd={(text) => dispatchPlan({ type: 'antiHabit.add', id: newId(), text })} red />
             </>
           )}
         </div>
@@ -218,6 +241,113 @@ export function Week() {
         <Journal weekKey={w.key} text={w.journal} plan={plan} />
       </div>
     </div>
+  );
+}
+
+type AddKind = 'milestone' | 'goal' | 'adventure' | 'note';
+const ADD_KINDS: Array<{ k: AddKind; icon: string; label: string }> = [
+  { k: 'milestone', icon: '⚔', label: 'Battle' },
+  { k: 'goal', icon: '🚀', label: 'Campaign' },
+  { k: 'adventure', icon: '🥳', label: 'Adventure' },
+  { k: 'note', icon: '✎', label: 'Note' },
+];
+
+/** Inline form at the foot of a day column: pick what it is, type it, Enter. */
+function DayAdd({ plan, day, onClose }: { plan: PlanState; day: string; onClose: () => void }) {
+  const dispatchPlan = useStore((s) => s.dispatchPlan);
+  const toast = useStore((s) => s.toast);
+  const { month } = splitDayKey(day);
+  const quarter = quarterOf(month);
+  const goals = plan.goals.filter((g) => !g.done).sort((a, b) => a.quarter - b.quarter || a.order - b.order);
+  const sameQuarter = goals.filter((g) => g.quarter === quarter);
+  const cats = categoriesSorted(plan);
+  const [kind, setKind] = useState<AddKind>(sameQuarter.length > 0 || goals.length > 0 ? 'milestone' : 'goal');
+  const [title, setTitle] = useState('');
+  const [goalId, setGoalId] = useState(sameQuarter[0]?.id ?? goals[0]?.id ?? '');
+  const [catId, setCatId] = useState(cats[0]?.id ?? '');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), [kind]);
+
+  async function submit() {
+    const t = title.trim();
+    if (!t) return onClose();
+    let action: PlanAction | null = null;
+    if (kind === 'milestone') {
+      if (!goalId) return toast('Create a campaign first; battles belong to one.', true);
+      action = { type: 'milestone.add', id: newId(), goalId, month, title: t, day };
+    } else if (kind === 'goal') {
+      if (!catId) return toast('No category to put the campaign in.', true);
+      action = { type: 'goal.add', id: newId(), categoryId: catId, quarter, title: t, day };
+    } else if (kind === 'adventure') action = { type: 'adventure.add', id: newId(), title: t, slot: slotForDay(day), start: day, end: day };
+    else action = { type: 'note.add', id: newId(), title: t, start: day, end: day };
+    sfx.click();
+    if (await dispatchPlan(action)) {
+      setTitle('');
+      if (kind !== 'milestone') onClose();
+    }
+  }
+
+  return (
+    <div className="dayadd" data-nodrag>
+      <div className="dayadd-kinds">
+        {ADD_KINDS.map((o) => (
+          <button key={o.k} type="button" className={kind === o.k ? 'on' : ''} title={o.label} onClick={() => setKind(o.k)}>
+            {o.icon}
+          </button>
+        ))}
+        <button type="button" className="x" title="Close" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {kind === 'milestone' && (
+        <select value={goalId} onChange={(e) => setGoalId(e.target.value)} title="Campaign this battle belongs to">
+          {goals.length === 0 && <option value="">no campaigns yet</option>}
+          {goals.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.quarter !== quarter ? `Q${g.quarter} · ` : ''}
+              {g.title || 'untitled campaign'}
+            </option>
+          ))}
+        </select>
+      )}
+      {kind === 'goal' && (
+        <select value={catId} onChange={(e) => setCatId(e.target.value)} title="Category">
+          {cats.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} · Q{quarter}
+            </option>
+          ))}
+        </select>
+      )}
+      <input
+        ref={input}
+        value={title}
+        placeholder={kind === 'milestone' ? 'Battle for this day…' : kind === 'goal' ? `Campaign due ${fmt(day)}…` : kind === 'adventure' ? 'Mini adventure…' : 'Note…'}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void submit();
+          if (e.key === 'Escape') onClose();
+        }}
+      />
+    </div>
+  );
+}
+
+/** A one-line "+ …" input that adds on Enter and clears. */
+function QuickRow({ placeholder, onAdd, red }: { placeholder: string; onAdd: (text: string) => Promise<boolean>; red?: boolean }) {
+  const [text, setText] = useState('');
+  return (
+    <input
+      className={`wk-quick ${red ? 'red' : ''}`}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !text.trim()) return;
+        sfx.click();
+        void onAdd(text.trim()).then((ok) => ok && setText(''));
+      }}
+    />
   );
 }
 
