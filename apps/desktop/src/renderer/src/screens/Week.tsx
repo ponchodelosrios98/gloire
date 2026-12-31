@@ -29,6 +29,7 @@ import {
 } from '@gloire/core';
 import { useStore } from '../lib/store';
 import { useUi } from '../lib/uiStore';
+import { useDrag } from '../lib/dnd';
 import { useNow } from '../lib/useNow';
 import { px } from '../lib/text';
 import { sfx } from '../lib/sfx';
@@ -64,13 +65,6 @@ export function Week() {
     return d ? quarterOf(splitDayKey(d).month) : null;
   })();
 
-  function toggle(it: WeekItem) {
-    sfx.click();
-    if (it.kind === 'goal') void dispatchPlan({ type: 'goal.setDone', id: it.id, done: !it.done });
-    if (it.kind === 'milestone') void dispatchPlan({ type: 'milestone.setDone', id: it.id, done: !it.done });
-    if (it.kind === 'adventure') void dispatchPlan({ type: 'adventure.setDone', id: it.id, done: !it.done });
-  }
-
   return (
     <div className="week">
       <div className="wall-h">
@@ -105,7 +99,7 @@ export function Week() {
           const past = daysBetween(d, today) > 0;
           const items = w.items[d] ?? [];
           return (
-            <div key={d} className={`wday ${isToday ? 'today' : ''} ${past ? 'past' : ''} ${weekdayOf(d) === 0 || weekdayOf(d) === 6 ? 'wkend' : ''}`}>
+            <div key={d} className={`wday ${isToday ? 'today' : ''} ${past ? 'past' : ''} ${weekdayOf(d) === 0 || weekdayOf(d) === 6 ? 'wkend' : ''}`} data-drop="day" data-day={d}>
               <div className="wday-h">
                 <b>{WEEKDAY_LONG[weekdayOf(d)]}</b>
                 <span>{fmt(d)}</span>
@@ -114,27 +108,7 @@ export function Week() {
               <div className="wday-items">
                 {items.length === 0 && adding !== d && <div className="wday-empty">{isToday ? 'nothing due · go train' : '—'}</div>}
                 {items.map((it) => (
-                  <button
-                    key={`${it.kind}-${it.id}`}
-                    type="button"
-                    className={`witem ${it.kind} ${it.done ? 'done' : ''} ${it.contFrom ? 'cf' : ''} ${it.contTo ? 'ct' : ''}`}
-                    style={paper(it.color)}
-                    onClick={() => it.kind !== 'note' && toggle(it)}
-                    title={it.kind === 'milestone' && it.goalTitle ? `Battle of ${it.goalTitle}` : it.kind === 'note' ? 'Calendar note' : it.done ? 'Done · click to reopen' : 'Click when done'}
-                  >
-                    {it.kind !== 'note' && <i className="box">{it.done ? '✓' : ''}</i>}
-                    <span className="t">
-                      {it.kind === 'goal' && <b>🚀🎉 {it.title}</b>}
-                      {it.kind === 'milestone' && (
-                        <>
-                          ⚔ {it.title}
-                          {it.goalTitle && <small> · {it.goalTitle}</small>}
-                        </>
-                      )}
-                      {it.kind === 'adventure' && <>🥳 {it.title}</>}
-                      {it.kind === 'note' && <>✎ {it.title}</>}
-                    </span>
-                  </button>
+                  <WeekItemCard key={`${it.kind}-${it.id}`} it={it} day={d} plan={plan} />
                 ))}
                 {splitDayKey(d).year === plan.year &&
                   (adding === d ? (
@@ -240,6 +214,97 @@ export function Week() {
 
         <Journal weekKey={w.key} text={w.journal} plan={plan} />
       </div>
+    </div>
+  );
+}
+
+/** Move an item so that the piece of it that sat on `fromDay` lands on `toDay` (spans keep their length). */
+function moveAction(plan: PlanState, it: WeekItem, fromDay: string, toDay: string): PlanAction | null {
+  if (it.kind === 'goal') return { type: 'goal.update', id: it.id, patch: { day: toDay } };
+  if (it.kind === 'milestone') return { type: 'milestone.update', id: it.id, patch: { day: toDay } };
+  const delta = daysBetween(fromDay, toDay);
+  if (it.kind === 'adventure') {
+    const a = plan.adventures.find((x) => x.id === it.id);
+    if (!a?.start || !a.end) return null;
+    return { type: 'adventure.update', id: it.id, patch: { start: addDays(a.start, delta), end: addDays(a.end, delta) } };
+  }
+  const n = plan.notes.find((x) => x.id === it.id);
+  return n ? { type: 'note.move', id: it.id, start: addDays(n.start, delta), end: addDays(n.end, delta) } : null;
+}
+
+/** One line in a day column: tick box, title, drag to another day, or 📅 to send it to any date. */
+function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: PlanState }) {
+  const dispatchPlan = useStore((s) => s.dispatchPlan);
+  const toast = useStore((s) => s.toast);
+  const setAnchor = useUi((s) => s.setWeekAnchor);
+  const dateInput = useRef<HTMLInputElement>(null);
+
+  function moveTo(toDay: string, follow: boolean) {
+    if (toDay === day) return;
+    if (splitDayKey(toDay).year !== plan.year) return toast(`${plan.year} only: that day is outside the plan.`, true);
+    const action = moveAction(plan, it, day, toDay);
+    if (!action) return;
+    sfx.click();
+    void dispatchPlan(action).then((ok) => ok && follow && setAnchor(toDay));
+  }
+  const { dragProps } = useDrag<WeekItem>({
+    data: it,
+    kind: 'witem',
+    accepts: ['day'],
+    onDrop: (t) => {
+      if (t?.kind === 'day') moveTo(t.day, false);
+    },
+  });
+  function toggle() {
+    sfx.click();
+    if (it.kind === 'goal') void dispatchPlan({ type: 'goal.setDone', id: it.id, done: !it.done });
+    if (it.kind === 'milestone') void dispatchPlan({ type: 'milestone.setDone', id: it.id, done: !it.done });
+    if (it.kind === 'adventure') void dispatchPlan({ type: 'adventure.setDone', id: it.id, done: !it.done });
+  }
+  const label = it.kind === 'milestone' && it.goalTitle ? `Battle of ${it.goalTitle}` : it.kind === 'note' ? 'Calendar note' : it.kind === 'goal' ? 'Campaign' : 'Mini adventure';
+  return (
+    <div
+      className={`witem ${it.kind} ${it.done ? 'done' : ''} ${it.contFrom ? 'cf' : ''} ${it.contTo ? 'ct' : ''}`}
+      style={paper(it.color)}
+      title={`${label} · drag to another day, 📅 to pick a date`}
+      data-item
+      data-id={it.id}
+      onPointerDown={dragProps.onPointerDown}
+    >
+      {it.kind !== 'note' ? (
+        <button type="button" className="box" onClick={toggle} title={it.done ? 'Done · click to reopen' : 'Click when done'}>
+          {it.done ? '✓' : ''}
+        </button>
+      ) : (
+        <i className="box ghost" />
+      )}
+      <span className="t">
+        {it.kind === 'goal' && <b>🚀🎉 {it.title}</b>}
+        {it.kind === 'milestone' && (
+          <>
+            ⚔ {it.title}
+            {it.goalTitle && <small> · {it.goalTitle}</small>}
+          </>
+        )}
+        {it.kind === 'adventure' && <>🥳 {it.title}</>}
+        {it.kind === 'note' && <>✎ {it.title}</>}
+      </span>
+      <button
+        type="button"
+        className="witem-date"
+        title="Move to a date"
+        onClick={() => {
+          const el = dateInput.current;
+          if (!el) return;
+          el.value = day;
+          const picker = el as HTMLInputElement & { showPicker?: () => void };
+          if (picker.showPicker) picker.showPicker();
+          else el.click();
+        }}
+      >
+        📅
+      </button>
+      <input ref={dateInput} type="date" className="witem-dateinput" tabIndex={-1} onChange={(e) => e.target.value && moveTo(e.target.value, true)} />
     </div>
   );
 }
