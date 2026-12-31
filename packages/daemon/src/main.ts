@@ -1,6 +1,6 @@
 /**
  * GLOIRE daemon — corre como root vía launchd (KeepAlive).
- * Cada 5 s: resuelve horario, aplica/retira bloqueo (hosts + política Chrome),
+ * Cada 5 s: resuelve horario, aplica/retira bloqueo (/etc/hosts; el watcher hace el resto),
  * cierra navegadores bypass, consolida eventos del watcher, cuenta horas limpias,
  * vigila tamper y escribe status.json.
  */
@@ -9,9 +9,6 @@ import path from 'node:path';
 import {
   toHostsSection,
   applyHostsSection,
-  toChromePolicy,
-  emptyChromePolicy,
-  toPlistXml,
   isBlockedAt,
   isOnBreak,
   acceptScheduleChange,
@@ -79,7 +76,6 @@ interface HourState {
 }
 
 let hostsEverApplied = false;
-let policyEverApplied = false;
 let watcherEverLoaded = false;
 let lastKill: Record<string, number> = {};
 
@@ -177,25 +173,33 @@ function enforceHosts(blocked: boolean): boolean {
 }
 
 // ---------- política Chrome ----------
-function enforceChromePolicy(blocked: boolean): boolean {
-  const policy = blocked ? toChromePolicy() : emptyChromePolicy();
-  const xml = toPlistXml({ ...policy });
+/**
+ * La política de Chrome (URLBlocklist en Managed Preferences) ya no se enciende y apaga.
+ * Motivo, medido en macOS 26: cfprefsd solo lee ese plist al arrancar, así que cada cambio
+ * exige `killall cfprefsd`; y tras ese kill, el Chrome que ya está abierto se queda con la
+ * copia que tenía en memoria y no hay forma externa fiable de que la relea (ni tocar el
+ * archivo, ni escribir en su dominio, ni "Reload policies"). Resultado: Chrome seguía
+ * bloqueando horas después de las 20:00. El bloqueo lo hacen /etc/hosts (Chrome lo respeta
+ * incluso con DNS seguro) y el watcher (reglas por ruta como linkedin.com/feed).
+ * Aquí solo retiramos, una vez, los plists que dejó una versión anterior.
+ */
+function retireChromePolicy(): boolean {
   const targets = [chromeManagedPlist(USER), CHROME_SYSTEM_PLIST].map((p) => `${DRY}${p}`);
-  let changed = false;
+  let removed = false;
   for (const p of targets) {
-    if (readText(p) !== xml) {
-      fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o755 });
-      writeAtomic(p, xml, { mode: 0o644 });
-      changed = true;
+    if (!fs.existsSync(p)) continue;
+    try {
+      fs.unlinkSync(p);
+      removed = true;
+    } catch (e) {
+      log.log('no pude retirar la política Chrome', p, (e as Error).message);
+      return false;
     }
   }
-  if (changed) {
-    // cfprefsd cachea; forzamos relectura para que Chrome vea la política al instante.
+  if (removed) {
     if (!DRY) run('/usr/bin/killall', ['cfprefsd']);
-    if (blocked && policyEverApplied) emit({ type: 'tamper_restored', what: 'chrome_policy' });
-    log.log(blocked ? (policyEverApplied ? 'política Chrome restaurada (tamper)' : 'política Chrome aplicada') : 'política Chrome vaciada');
+    log.log('política Chrome retirada (el bloqueo lo hacen hosts + watcher)');
   }
-  policyEverApplied = blocked;
   return true;
 }
 
@@ -342,7 +346,7 @@ function tick() {
     const onBreak = !blocked && isOnBreak(accepted.current, now);
 
     const hostsOk = enforceHosts(blocked);
-    const policyOk = enforceChromePolicy(blocked);
+    const policyOk = retireChromePolicy();
     if (blocked && settings.killBypassBrowsers) killBypassBrowsers();
     consolidateWatcherEvents();
     trackCleanHour(blocked, now);

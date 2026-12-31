@@ -261,8 +261,8 @@ export function Settings() {
               <span className={status?.hostsOk ? 'ok' : 'bad'}>{status ? (status.blocked ? 'BLOCKING' : 'FREE') : '—'}</span>
             </div>
             <div className="svc">
-              <span>Chrome URLBlocklist policy</span>
-              <span className={status?.chromePolicyOk ? 'ok' : 'bad'}>{status ? (status.blocked ? 'ACTIVE' : 'EMPTY') : '—'}</span>
+              <span>Chrome admin policy (retired: Chrome caches it, hosts + watcher block)</span>
+              <span className={status?.chromePolicyOk ? 'ok' : 'bad'}>{status ? (status.chromePolicyOk ? 'CLEAN' : 'LEFTOVER') : '—'}</span>
             </div>
             <button className="btn blue mt" onClick={() => void install()} disabled={installing}>
               {installing ? 'Installing…' : services.installed ? 'Reinstall / update' : 'Install protection'}

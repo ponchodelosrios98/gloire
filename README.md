@@ -33,11 +33,10 @@ The HUD keeps four numbers and nothing else: the **day of the year** (`073 / 365
 
 ## Blocking
 
-Instagram, Facebook, TikTok, X/Twitter, Threads, Snapchat, Reddit, Pinterest (plus their CDNs) and the LinkedIn feed are blocked during campaign hours with three layers. Only **YouTube** and **Spotify** pass. The list lives in `packages/core/src/blocklist.ts`.
+Instagram, Facebook, TikTok, X/Twitter, Threads, Snapchat, Reddit, Pinterest (plus their CDNs) and the LinkedIn feed are blocked during campaign hours with two layers. Only **YouTube** and **Spotify** pass. The list lives in `packages/core/src/blocklist.ts`.
 
 | Layer | How | Why it is hard to bypass |
 | --- | --- | --- |
-| Chrome admin policy | Root daemon writes `URLBlocklist` / `URLAllowlist` to `/Library/Managed Preferences/<you>/com.google.Chrome.plist` | Enforced by Chrome itself, incognito included. Shows "blocked by your administrator". |
 | `/etc/hosts` | Blocked hosts resolve to `0.0.0.0` between `# GLOIRE-BEGIN/END` markers | Covers every app, `curl`, and any other browser. Restored within 5 s if edited. |
 | Tab watcher | User LaunchAgent polls Chrome tabs every 2 s via JXA | Redirects forbidden tabs to the **DESERTER!** page and records the attempt (three in a day break the streak), and switches the dopamine filter on for 15 minutes. |
 
@@ -86,11 +85,12 @@ npm run dist         # output in apps/desktop/release/
 ```bash
 sudo launchctl print system/com.gloire.daemon | head        # running
 grep -c GLOIRE /etc/hosts                                   # 2 markers during block hours
-open -a "Google Chrome" chrome://policy                     # URLBlocklist listed
 tail -f "/Library/Application Support/Gloire/daemon.log"
 ```
 
-Open `instagram.com` in Chrome during block hours: Chrome shows the policy block page, the watcher redirects the tab to the DESERTER! page within 2 s, and the attempt appears in the Log.
+Open `instagram.com` in Chrome during block hours: the host does not resolve, the watcher redirects the tab to the DESERTER! page within 2 s, and the attempt appears in the Log.
+
+**Why there is no Chrome `URLBlocklist` layer.** Earlier versions also wrote a managed Chrome policy. On macOS 26 that plist is only read by `cfprefsd` at start-up, so every change needs `killall cfprefsd`, and after that kill a Chrome that is already running keeps its in-memory copy and nothing external (touching the file, writing its preference domain, even chrome://policy → Reload) reliably makes it re-read. Chrome went on blocking hours after the block ended. The daemon now removes any leftover policy plist once and never writes one; `/etc/hosts` (honoured by Chrome even with Secure DNS) and the tab watcher do the blocking.
 
 ## Removing it (Terminal only, on purpose)
 
