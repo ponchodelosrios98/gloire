@@ -103,12 +103,26 @@ function recordAttempt(url: string, rule: string | undefined) {
   filter.penalty(new Date());
 }
 
+/** El daemon escribe status.json cada 5 s; si lleva más de esto sin escribir, está muerto. */
+const STATUS_STALE_MS = 60_000;
+let daemonSilent = false;
+
 function readStatus(): DaemonStatus | null {
+  let status: DaemonStatus;
   try {
-    return JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')) as DaemonStatus;
+    status = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')) as DaemonStatus;
   } catch {
     return null;
   }
+  // Un status viejo no es un status: si el daemon murió con blocked=true (p. ej. un reinstall
+  // a medias) el watcher no debe seguir redirigiendo ni castigando con el filtro para siempre.
+  const age = Date.now() - Date.parse(status.updatedAt);
+  const stale = !Number.isFinite(age) || age > STATUS_STALE_MS;
+  if (stale !== daemonSilent) {
+    daemonSilent = stale;
+    log(stale ? `daemon en silencio desde ${status.updatedAt}: el watcher se retira hasta que vuelva` : 'daemon de vuelta');
+  }
+  return stale ? null : status;
 }
 
 function heartbeat() {
