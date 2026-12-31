@@ -34,6 +34,7 @@ import { useNow } from '../lib/useNow';
 import { px } from '../lib/text';
 import { sfx } from '../lib/sfx';
 import { Napoleon, Flame } from '../components/Sprite';
+import { Popover } from '../components/Popover';
 
 const WEEKDAY_LONG = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const paper = (color: string): CSSProperties => ({ '--pi': `var(--pi-${color})`, '--pi-ink': `var(--pi-${color}-ink)` } as CSSProperties);
@@ -144,7 +145,15 @@ export function Week() {
                 const streak = habitStreak(h, today);
                 const weekChecks = w.days.filter((d) => !!h.checks[d]).length;
                 return (
-                  <HabitRow key={h.id} title={h.title} color={h.color} streak={streak} count={weekChecks}>
+                  <HabitRow
+                    key={h.id}
+                    title={h.title}
+                    color={h.color}
+                    streak={streak}
+                    count={weekChecks}
+                    onRename={(title) => void dispatchPlan({ type: 'habit.update', id: h.id, patch: { title } })}
+                    onDelete={() => (sfx.click(), void dispatchPlan({ type: 'habit.delete', id: h.id }))}
+                  >
                     {w.days.map((d) => {
                       const on = !!h.checks[d];
                       const locked = daysBetween(today, d) > 0 || splitDayKey(d).year !== plan.year;
@@ -179,7 +188,15 @@ export function Week() {
               </div>
               <div className="wk-grid" style={{ gridTemplateColumns: `minmax(140px, 1fr) repeat(7, 34px) 44px` }}>
                 {w.antiHabits.map((n) => (
-                  <HabitRow key={n.id} title={n.text} color="red" count={daysClean(n, today)} countLabel="clean">
+                  <HabitRow
+                    key={n.id}
+                    title={n.text}
+                    color="red"
+                    count={daysClean(n, today)}
+                    countLabel="clean"
+                    onRename={(text) => void dispatchPlan({ type: 'antiHabit.update', id: n.id, patch: { text } })}
+                    onDelete={() => (sfx.click(), void dispatchPlan({ type: 'antiHabit.delete', id: n.id }))}
+                  >
                     {w.days.map((d) => {
                       const slip = n.slips.find((s) => s.day === d);
                       const locked = daysBetween(today, d) > 0 || splitDayKey(d).year !== plan.year;
@@ -232,12 +249,88 @@ function moveAction(plan: PlanState, it: WeekItem, fromDay: string, toDay: strin
   return n ? { type: 'note.move', id: it.id, start: addDays(n.start, delta), end: addDays(n.end, delta) } : null;
 }
 
-/** One line in a day column: tick box, title, drag to another day, or 📅 to send it to any date. */
+const KIND_LABEL: Record<WeekItem['kind'], string> = { goal: 'Campaign', milestone: 'Battle', adventure: 'Adventure', note: 'Note' };
+
+/** The item's own range on the calendar (spans for adventures and notes, one day otherwise). */
+function itemRange(plan: PlanState, it: WeekItem, day: string): { start: string; end: string } {
+  if (it.kind === 'adventure') {
+    const a = plan.adventures.find((x) => x.id === it.id);
+    if (a?.start && a.end) return { start: a.start, end: a.end };
+  }
+  if (it.kind === 'note') {
+    const n = plan.notes.find((x) => x.id === it.id);
+    if (n) return { start: n.start, end: n.end };
+  }
+  return { start: day, end: day };
+}
+
+/** One line in a day column: tick box, title, drag to another day, 📅 for a date, ⋯ to edit, convert or remove. */
 function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: PlanState }) {
   const dispatchPlan = useStore((s) => s.dispatchPlan);
   const toast = useStore((s) => s.toast);
   const setAnchor = useUi((s) => s.setWeekAnchor);
   const dateInput = useRef<HTMLInputElement>(null);
+  const [menu, setMenu] = useState<DOMRect | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(it.title);
+  const editInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editing) {
+      setDraft(it.title);
+      setTimeout(() => editInput.current?.select(), 0);
+    }
+  }, [editing, it.title]);
+
+  function rename(text: string) {
+    setEditing(false);
+    const t = text.trim();
+    if (t === it.title) return;
+    if (!t) return remove(); // an empty post-it is torn off, like everywhere else on the wall
+    if (it.kind === 'goal') void dispatchPlan({ type: 'goal.update', id: it.id, patch: { title: t } });
+    if (it.kind === 'milestone') void dispatchPlan({ type: 'milestone.update', id: it.id, patch: { title: t } });
+    if (it.kind === 'adventure') void dispatchPlan({ type: 'adventure.update', id: it.id, patch: { title: t } });
+    if (it.kind === 'note') void dispatchPlan({ type: 'note.update', id: it.id, patch: { title: t } });
+  }
+  const battles = it.kind === 'goal' ? plan.milestones.filter((m) => m.goalId === it.id).length : 0;
+  function remove() {
+    setMenu(null);
+    sfx.click();
+    if (it.kind === 'goal') void dispatchPlan({ type: 'goal.delete', id: it.id });
+    if (it.kind === 'milestone') void dispatchPlan({ type: 'milestone.delete', id: it.id });
+    if (it.kind === 'adventure') void dispatchPlan({ type: 'adventure.delete', id: it.id });
+    if (it.kind === 'note') void dispatchPlan({ type: 'note.delete', id: it.id });
+  }
+  /** Re-create the item as another kind on the same day(s), then remove the old one. */
+  async function convert(to: AddKind) {
+    setMenu(null);
+    if (to === it.kind) return;
+    if (it.kind === 'goal' && battles > 0) return toast(`This campaign has ${battles} battle${battles > 1 ? 's' : ''}. Move or remove them first.`, true);
+    const { start, end } = itemRange(plan, it, day);
+    const { month } = splitDayKey(start);
+    const quarter = quarterOf(month);
+    let add: PlanAction;
+    if (to === 'milestone') {
+      const goal = plan.goals.filter((g) => !g.done && g.id !== it.id).sort((a, b) => Math.abs(a.quarter - quarter) - Math.abs(b.quarter - quarter) || a.order - b.order)[0];
+      if (!goal) return toast('No campaign to attach the battle to. Create one first.', true);
+      add = { type: 'milestone.add', id: newId(), goalId: goal.id, month, title: it.title, day: start };
+    } else if (to === 'goal') {
+      const cat = categoriesSorted(plan)[0];
+      if (!cat) return toast('No category for a campaign.', true);
+      add = { type: 'goal.add', id: newId(), categoryId: cat.id, quarter, title: it.title, day: start };
+    } else if (to === 'adventure') {
+      if (it.kind === 'note') add = { type: 'note.toAdventure', id: it.id };
+      else add = { type: 'adventure.add', id: newId(), title: it.title, slot: slotForDay(start), start, end };
+    } else add = { type: 'note.add', id: newId(), title: it.title, start, end };
+    sfx.click();
+    if (!(await dispatchPlan(add))) return;
+    if (add.type !== 'note.toAdventure') {
+      if (it.kind === 'goal') void dispatchPlan({ type: 'goal.delete', id: it.id });
+      if (it.kind === 'milestone') void dispatchPlan({ type: 'milestone.delete', id: it.id });
+      if (it.kind === 'adventure') void dispatchPlan({ type: 'adventure.delete', id: it.id });
+      if (it.kind === 'note') void dispatchPlan({ type: 'note.delete', id: it.id });
+    }
+    toast(`Now a ${KIND_LABEL[to].toLowerCase()}${to === 'milestone' ? ' of the nearest open campaign' : ''}.`);
+  }
 
   function moveTo(toDay: string, follow: boolean) {
     if (toDay === day) return;
@@ -251,6 +344,7 @@ function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: Plan
     data: it,
     kind: 'witem',
     accepts: ['day'],
+    disabled: editing,
     onDrop: (t) => {
       if (t?.kind === 'day') moveTo(t.day, false);
     },
@@ -266,10 +360,11 @@ function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: Plan
     <div
       className={`witem ${it.kind} ${it.done ? 'done' : ''} ${it.contFrom ? 'cf' : ''} ${it.contTo ? 'ct' : ''}`}
       style={paper(it.color)}
-      title={`${label} · drag to another day, 📅 to pick a date`}
+      title={editing ? undefined : `${label} · double-click to edit · drag to another day · 📅 date · ⋯ more`}
       data-item
       data-id={it.id}
       onPointerDown={dragProps.onPointerDown}
+      onDoubleClick={() => setEditing(true)}
     >
       {it.kind !== 'note' ? (
         <button type="button" className="box" onClick={toggle} title={it.done ? 'Done · click to reopen' : 'Click when done'}>
@@ -278,20 +373,38 @@ function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: Plan
       ) : (
         <i className="box ghost" />
       )}
-      <span className="t">
-        {it.kind === 'goal' && <b>🚀🎉 {it.title}</b>}
-        {it.kind === 'milestone' && (
-          <>
-            ⚔ {it.title}
-            {it.goalTitle && <small> · {it.goalTitle}</small>}
-          </>
-        )}
-        {it.kind === 'adventure' && <>🥳 {it.title}</>}
-        {it.kind === 'note' && <>✎ {it.title}</>}
-      </span>
-      <button
-        type="button"
-        className="witem-date"
+      {editing ? (
+        <input
+          ref={editInput}
+          className="witem-edit"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => rename(draft)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') rename(draft);
+            if (e.key === 'Escape') setEditing(false);
+          }}
+        />
+      ) : (
+        <span className="t">
+          {it.kind === 'goal' && <b>🚀🎉 {it.title}</b>}
+          {it.kind === 'milestone' && (
+            <>
+              ⚔ {it.title}
+              {it.goalTitle && <small> · {it.goalTitle}</small>}
+            </>
+          )}
+          {it.kind === 'adventure' && <>🥳 {it.title}</>}
+          {it.kind === 'note' && <>✎ {it.title}</>}
+        </span>
+      )}
+      <span className="witem-tools">
+        <button type="button" className="witem-more" title="Edit, convert or remove" onClick={(e) => setMenu(e.currentTarget.getBoundingClientRect())}>
+          ⋯
+        </button>
+        <button
+          type="button"
+          className="witem-date"
         title="Move to a date"
         onClick={() => {
           const el = dateInput.current;
@@ -302,9 +415,33 @@ function WeekItemCard({ it, day, plan }: { it: WeekItem; day: string; plan: Plan
           else el.click();
         }}
       >
-        📅
-      </button>
+          📅
+        </button>
+      </span>
       <input ref={dateInput} type="date" className="witem-dateinput" tabIndex={-1} onChange={(e) => e.target.value && moveTo(e.target.value, true)} />
+      {menu && (
+        <Popover anchor={menu} onClose={() => setMenu(null)} width={230}>
+          <label>{KIND_LABEL[it.kind].toUpperCase()}</label>
+          <div className="pop-row">
+            <button type="button" className="wbtn sm" onClick={() => (setMenu(null), setEditing(true))}>
+              ✎ Edit text
+            </button>
+          </div>
+          <label>TURN INTO</label>
+          <div className="pop-row">
+            {ADD_KINDS.filter((k) => k.k !== it.kind).map((k) => (
+              <button key={k.k} type="button" className="wbtn sm" onClick={() => void convert(k.k)}>
+                {k.icon} {k.label}
+              </button>
+            ))}
+          </div>
+          <div className="pop-row">
+            <button type="button" className="wbtn sm danger" onClick={remove}>
+              ✕ Remove{it.kind === 'goal' && battles > 0 ? ` (+${battles} battle${battles > 1 ? 's' : ''})` : ''}
+            </button>
+          </div>
+        </Popover>
+      )}
     </div>
   );
 }
@@ -425,15 +562,49 @@ function Chip({ label, value, ok, bad, dim }: { label: string; value: string; ok
   );
 }
 
-function HabitRow({ title, color, streak, count, countLabel, children }: { title: string; color: string; streak?: number; count: number; countLabel?: string; children: React.ReactNode }) {
+function HabitRow({ title, color, streak, count, countLabel, onRename, onDelete, children }: { title: string; color: string; streak?: number; count: number; countLabel?: string; onRename: (t: string) => void; onDelete: () => void; children: React.ReactNode }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(title);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editing) {
+      setDraft(title);
+      setTimeout(() => input.current?.select(), 0);
+    }
+  }, [editing, title]);
+  function commit(t: string) {
+    setEditing(false);
+    if (t.trim() === title) return;
+    if (!t.trim()) return onDelete();
+    onRename(t.trim());
+  }
   return (
     <>
-      <div className="wk-habit" style={paper(color)}>
-        <span className="t">{title || '…'}</span>
-        {streak !== undefined && streak > 0 && (
+      <div className="wk-habit" style={paper(color)} onDoubleClick={() => setEditing(true)} title={editing ? undefined : 'Double-click to edit · ✕ to remove'}>
+        {editing ? (
+          <input
+            ref={input}
+            className="wk-habit-edit"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => commit(draft)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit(draft);
+              if (e.key === 'Escape') setEditing(false);
+            }}
+          />
+        ) : (
+          <span className="t">{title || '…'}</span>
+        )}
+        {streak !== undefined && streak > 0 && !editing && (
           <span className="streak" title={`${streak}-day streak`}>
             <Flame on size={1} /> {streak}
           </span>
+        )}
+        {!editing && (
+          <button type="button" className="wk-habit-x" title="Remove" onClick={onDelete}>
+            ✕
+          </button>
         )}
       </div>
       {children}
